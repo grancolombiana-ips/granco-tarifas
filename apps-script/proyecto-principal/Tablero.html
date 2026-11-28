@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root{ --azul:#0c3b6e; --gris:#f4f6f9; --linea:#e3e8ef; }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--gris);color:#1a2330;}
+  header{background:var(--azul);color:#fff;padding:14px 18px;position:sticky;top:0;z-index:5;}
+  header h1{margin:0;font-size:18px;font-weight:700;}
+  header .sub{font-size:12px;opacity:.85;margin-top:2px;}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 18px;background:#fff;border-bottom:1px solid var(--linea);position:sticky;top:55px;z-index:4;}
+  .toolbar input[type=text]{flex:1;min-width:160px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;}
+  .seg{display:flex;border:1px solid var(--azul);border-radius:8px;overflow:hidden;}
+  .seg button{border:0;background:#fff;color:var(--azul);padding:8px 14px;font-size:13px;cursor:pointer;}
+  .seg button.active{background:var(--azul);color:#fff;}
+  .btn{border:0;background:var(--azul);color:#fff;padding:9px 12px;border-radius:8px;font-size:13px;cursor:pointer;}
+  .wrap{padding:14px 18px;max-width:1100px;margin:0 auto;}
+  .count{font-size:13px;color:#5a6678;margin:4px 0 12px;}
+  .card{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 2px rgba(16,40,80,.04);}
+  .card .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start;}
+  .nombre{font-size:16px;font-weight:700;color:var(--azul);}
+  .meta{font-size:12.5px;color:#5a6678;margin-top:5px;line-height:1.9;}
+  .chip{display:inline-block;background:#eef2f7;border-radius:20px;padding:2px 10px;font-size:12px;margin-right:6px;white-space:nowrap;}
+  .estado-sel{padding:7px 10px;border-radius:8px;border:1px solid #cbd5e1;font-size:13px;font-weight:700;cursor:pointer;}
+  .est-pend{color:#9a3412;background:#fff7ed;border-color:#fed7aa;}
+  .est-proc{color:#1e40af;background:#eff6ff;border-color:#bfdbfe;}
+  .est-listo{color:#166534;background:#f0fdf4;border-color:#bbf7d0;}
+  .exams{margin-top:12px;border-top:1px dashed var(--linea);padding-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;}
+  @media(max-width:560px){.exams{grid-template-columns:1fr;}}
+  .exrow{display:flex;align-items:center;gap:9px;font-size:13.5px;}
+  .exrow input{width:18px;height:18px;accent-color:var(--azul);cursor:pointer;flex:none;}
+  .exrow.done label{text-decoration:line-through;color:#94a3b8;}
+  .prog{font-size:12px;color:#5a6678;margin-top:9px;font-weight:600;}
+  .empty{text-align:center;color:#7a8699;padding:46px 0;}
+  .saving{font-size:11px;color:#16a34a;margin-left:6px;opacity:0;transition:opacity .25s;}
+
+  /* ---- CAJA ---- */
+  .caja{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:14px 16px;margin-bottom:14px;}
+  .caja-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;}
+  .caja-head strong{font-size:15px;color:var(--azul);}
+  .caja-head .right{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .caja-head input[type=date]{padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;}
+  .tot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px;margin-top:12px;}
+  @media(max-width:560px){.tot-grid{grid-template-columns:1fr 1fr;}}
+  .tot{border:1px solid var(--linea);border-radius:10px;padding:10px;text-align:center;}
+  .tot .lbl{font-size:12px;color:#5a6678;}
+  .tot .val{font-size:18px;font-weight:700;color:#1a2330;margin-top:3px;}
+  .tot.e{background:#fff7ed;} .tot.t{background:#eff6ff;} .tot.d{background:#f0fdf4;} .tot.dc{background:#faf5ff;}
+  .pagos{display:flex;flex-wrap:wrap;align-items:center;}
+  .pago-row{display:inline-flex;gap:6px;align-items:center;margin:0 6px 6px 0;}
+  .pago-row select,.pago-row input{padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;}
+  .pago-row .pago-valor{width:110px;}
+  .pago-row .pago-moneda{font-weight:700;}
+  .tot.usd{background:#ecfdf5;border-color:#a7f3d0;} .tot.usd .val{color:#047857;}
+  .mon-usd{display:inline-block;background:#047857;color:#fff;border-radius:6px;padding:0 5px;font-size:11px;font-weight:700;margin-left:4px;}
+  .del-pago{border:0;background:#fee2e2;color:#b91c1c;border-radius:6px;width:26px;height:30px;cursor:pointer;font-size:13px;}
+  .btn-split{border:1px solid #cbd5e1;background:#fff;color:var(--azul);border-radius:8px;padding:7px 10px;font-size:12.5px;cursor:pointer;}
+  .formabox.pagado-box select:disabled,.formabox.pagado-box input:disabled{background:#f1f5f9;color:#64748b;cursor:not-allowed;}
+  .formabox.pagado-box button:disabled{opacity:.5;cursor:not-allowed;}
+  .tot.total{background:var(--azul);} .tot.total .lbl,.tot.total .val{color:#fff;}
+  .caja-list{margin-top:12px;max-height:230px;overflow:auto;font-size:12.5px;}
+  .caja-list table{width:100%;border-collapse:collapse;}
+  .caja-list th,.caja-list td{text-align:left;padding:5px 7px;border-bottom:1px solid var(--linea);white-space:nowrap;}
+  .caja-list th{color:#5a6678;font-weight:600;position:sticky;top:0;background:#fff;}
+  .caja-list td.r,.caja-list th.r{text-align:right;}
+  .adic{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:12px;margin-top:12px;display:none;gap:8px;flex-wrap:wrap;align-items:center;}
+  .adic.open{display:flex;}
+  .adic input,.adic select{padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;}
+  .formabox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;border-top:1px dashed var(--linea);padding-top:10px;}
+  .formabox label{font-size:12px;color:#5a6678;font-weight:600;}
+  .formabox select,.formabox input{padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;}
+  .formabox input.val{width:130px;}
+  .cobrar-btn{border:0;background:#16a34a;color:#fff;padding:8px 16px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:700;}
+  .cobrado{font-size:12px;color:#16a34a;font-weight:700;}
+  .badge-cob{display:inline-block;background:#16a34a;color:#fff;border-radius:20px;padding:3px 11px;font-size:12px;font-weight:700;margin-bottom:6px;}
+  .card.pagado{border-left:4px solid #16a34a;}
+  .del-btn{margin-top:8px;border:1px solid #f3c2c2;background:#fff;color:#b91c1c;padding:6px 11px;border-radius:8px;font-size:12px;cursor:pointer;font-weight:600;}
+  .del-btn:hover{background:#fef2f2;}
+  .chip-warn{background:#fef2f2;color:#b91c1c;font-weight:700;}
+  .sigabox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;border-top:1px dashed var(--linea);padding-top:10px;}
+  .sigabox label{font-size:12px;color:#5a6678;font-weight:600;}
+  .sigabox input{padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;width:170px;}
+  .sigabox input.pend{border-color:#fca5a5;background:#fef2f2;}
+  .siga-btn{border:0;background:var(--azul);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:700;}
+  .sigaok{font-size:12px;color:#16a34a;font-weight:700;}
+  .tool-btn{border:1px solid var(--azul);background:#fff;color:var(--azul);padding:8px 12px;border-radius:8px;font-size:13px;cursor:pointer;}
+  .tool-btn.active{background:var(--azul);color:#fff;}
+
+  .cargobox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;border-top:1px dashed var(--linea);padding-top:10px;}
+  .cargobox label{font-size:12px;color:#5a6678;font-weight:600;}
+  .cargobox select{padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;min-width:230px;}
+
+  .obsbox{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;margin-top:10px;border-top:1px dashed var(--linea);padding-top:10px;}
+  .obsbox label{font-size:12px;color:#5a6678;font-weight:600;padding-top:7px;}
+  .obsbox textarea{flex:1;min-width:220px;padding:7px 9px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;font-family:inherit;resize:vertical;}
+  .obs-btn{border:0;background:var(--azul);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer;font-weight:700;}
+
+  /* ---- CERTIFICADO MÉDICO ---- */
+  .certbox{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:10px;border-top:1px dashed var(--linea);padding-top:10px;background:#f7faff;border-radius:8px;padding:10px 12px;}
+  .switch-label{display:flex;align-items:center;gap:7px;font-size:13px;color:#1a2330;cursor:pointer;font-weight:600;}
+  .switch-label input{width:17px;height:17px;accent-color:var(--azul);cursor:pointer;}
+  .certestado{font-size:12px;color:#16a34a;font-weight:700;}
+  .certestado.err{color:#b91c1c;}
+
+  /* ---- ASISTENCIA ---- */
+  .chip-asistio{display:inline-block;background:#16a34a;color:#fff;border-radius:20px;padding:3px 11px;font-size:12px;font-weight:700;}
+  .asistio-pend{display:inline-flex;align-items:center;gap:6px;background:#fff7ed;border:1px solid #fed7aa;border-radius:20px;padding:4px 10px 4px 12px;font-size:12.5px;font-weight:700;color:#9a3412;cursor:pointer;}
+  .asistio-pend input{width:16px;height:16px;accent-color:#16a34a;cursor:pointer;}
+  .asistio-bloq{display:inline-flex;align-items:center;gap:6px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:20px;padding:4px 12px;font-size:12.5px;font-weight:700;color:#94a3b8;cursor:not-allowed;}
+  .asistio-bloq input{width:16px;height:16px;cursor:not-allowed;}
+
+    /* ---- ALERTA CÉDULA (posible celular digitado por error) ---- */
+  .chip-alerta-cc{background:#fee2e2;color:#b91c1c;font-weight:800;border:1px solid #fca5a5;}
+  .refraccion-box{margin-top:10px;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:800;text-align:center;cursor:pointer;background:#fef3c7;color:#92400e;border:2px solid #f59e0b;animation:parpadeoRef 1.4s infinite;}
+  .refraccion-box.hecha{background:#dcfce7;color:#166534;border-color:#16a34a;animation:none;cursor:default;}
+  @keyframes parpadeoRef{0%,100%{opacity:1;}50%{opacity:.5;}}
+  .alerta-banner{background:#fef2f2;border:1px solid #fca5a5;color:#b91c1c;font-weight:700;font-size:12.5px;border-radius:8px;padding:8px 10px;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Recepción · Servicios Grancolombiana IPS</h1>
+  <div class="sub">Tablero de pacientes, exámenes y caja</div>
+</header>
+<div class="toolbar">
+  <div class="seg">
+    <button id="segHoy" class="active" onclick="setHoy(true)">Hoy</button>
+    <button id="segTodos" onclick="setHoy(false)">Todos</button>
+  </div>
+  <input type="text" id="q" placeholder="Buscar por nombre o cédula…" oninput="deb()">
+  <button class="btn" onclick="cargar()">↻ Actualizar</button>
+  <label style="font-size:12px;color:#5a6678;display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="auto" onchange="toggleAuto()"> Auto</label>
+  <button class="tool-btn" id="btnSigaPend" onclick="toggleFiltroSiga()">⚠ Pendientes SIGA</button>
+</div>
+<div class="wrap">
+
+  <!-- ====== CIERRE DE CAJA ====== -->
+  <div class="caja">
+    <div class="caja-head">
+      <strong>💰 Cierre de caja</strong>
+      <div class="right">
+        <input type="date" id="cajaFecha" onchange="cargarCaja()">
+        <button class="btn" onclick="toggleAdic()">+ Cobro adicional</button>
+      </div>
+    </div>
+    <div class="adic" id="adic">
+      <input id="adConcepto" placeholder="Concepto (ej. Certificado adicional)" style="flex:1;min-width:170px;">
+      <input id="adNombre" placeholder="Nombre">
+      <input id="adCC" placeholder="Cédula">
+      <div class="pagos" id="adPagos">
+        <div class="pago-row">
+          <select class="pago-moneda" title="Moneda"><option value="COP">COP $</option><option value="USD">USD US$</option></select>
+          <select class="pago-forma"><option value="E">Efectivo</option><option value="T">Transferencia</option><option value="DB">Datáfono débito</option><option value="DC">Datáfono crédito</option></select>
+          <input class="val pago-valor" type="number" step="any" min="0" placeholder="Valor">
+          <button class="del-pago" onclick="this.parentNode.remove()">✕</button>
+        </div>
+      </div>
+      <button class="btn-split" onclick="addPago('adPagos')">+ dividir pago</button>
+      <button class="cobrar-btn" onclick="guardarAdic()">Registrar</button>
+    </div>
+    <div class="tot-grid" id="cajaTot"></div>
+    <div class="caja-list" id="cajaList"></div>
+  </div>
+
+  <div class="count" id="count">Cargando…</div>
+  <div id="lista"></div>
+</div>
+
+<script>
+  var soloHoy = true, autoTimer = null, debTimer = null, PAC = {}, COBRADOS = {}, filtroSigaPend = false, CARGOS_EMPRESA = {};
+
+  /* ==== EMPRESAS EXENTAS DE PAGO EN CAJA (se les factura) ====
+     Se comparan por fragmento, en mayúsculas. Para agregar otra empresa,
+     basta con añadir una línea más a esta lista. */
+  var EXENTOS_PAGO = [
+    'LATAM',
+    'LANCO',
+    'CLIC',            // cubre CLIC, CLICAIR, CLIC AIR
+    'AVIANCA',         // cubre Avianca, Avianca Express, Avianca Cargo
+    'AERONAUTICA',     // Aeronáutica Civil
+    'AERONÁUTICA',
+    'AERORREPUBLICA',  // cubre Aerorrepública / Aerorepublica
+    'AERORREPÚBLICA',
+    'AEROREPUBLICA',
+    'AEROREPÚBLICA'
+  ];
+
+  /* Devuelve true si la empresa NO paga en recepción. */
+  function esExentoPago(empresa){
+    var e = String(empresa || '').trim().toUpperCase();
+    if (!e) return false;                    // sin empresa => paga en caja
+    return EXENTOS_PAGO.some(function(k){ return e.indexOf(k) > -1; });
+  }
+
+  /* Regla invertida: TODOS pagan en caja, salvo las empresas exentas.
+     Así funciona igual en Primera vez, Renovación, FAA y Otros. */
+  function esParticular(empresa){
+    return !esExentoPago(empresa);
+  }
+
+  /* ==== NUEVO: alerta de cédula que parece número de celular ====
+     En Colombia los celulares empiezan en 3. Si el documento del
+     paciente empieza en 3, mostramos una advertencia visual para que
+     recepción confirme el número antes de continuar. */
+  function ccPareceCelular(cc){
+    return /^3/.test(String(cc || '').trim());
+  }
+
+  function claveCargosJS(empresa){
+    var e = (empresa || '').toString().toUpperCase();
+    if (e.indexOf('LATAM') > -1) return 'LATAM';
+    if (e.indexOf('LANCO') > -1) return 'LANCO';
+    return null;
+  }
+
+  function cargarCargosEmpresa(){
+    google.script.run
+      .withSuccessHandler(function(res){
+        if (typeof res === 'string') { try { res = JSON.parse(res); } catch(e){ res = {}; } }
+        CARGOS_EMPRESA = res || {};
+      })
+      .withFailureHandler(function(){ CARGOS_EMPRESA = {}; })
+      .getCargosPorEmpresa();
+  }
+
+  function guardarCargo(el, id){
+    var val = el.value;
+    var sv = document.getElementById('cargosv_' + id);
+    google.script.run
+      .withSuccessHandler(function(){
+        if (PAC[id]) PAC[id].cargo = val;
+        if (sv){ sv.style.opacity = 1; setTimeout(function(){ sv.style.opacity = 0; }, 1200); }
+      })
+      .withFailureHandler(function(e){ alert('Error al guardar el cargo: ' + (e && e.message ? e.message : e)); })
+      .actualizarCargo(id, val);
+  }
+
+  function guardarObservaciones(id){
+    var txt = document.getElementById('obs_' + id).value;
+    var ok = document.getElementById('obsok_' + id);
+    ok.textContent = 'guardando…';
+    google.script.run
+      .withSuccessHandler(function(){
+        ok.textContent = 'guardado ✓';
+        if (PAC[id]) PAC[id].observacionesAdicionales = txt;
+        setTimeout(function(){ ok.textContent = ''; }, 1500);
+      })
+      .withFailureHandler(function(e){ ok.textContent = 'error: ' + (e && e.message ? e.message : e); })
+      .actualizarObservaciones(id, txt);
+  }
+
+  function setHoy(v){
+    soloHoy = v;
+    document.getElementById('segHoy').className   = v ? 'active' : '';
+    document.getElementById('segTodos').className = v ? '' : 'active';
+    cargar();
+  }
+  function deb(){ clearTimeout(debTimer); debTimer = setTimeout(cargar, 350); }
+  function toggleAuto(){
+    if (document.getElementById('auto').checked){ autoTimer = setInterval(function(){ cargar(); cargarCaja(); marcarCobrados(); }, 20000); }
+    else { clearInterval(autoTimer); autoTimer = null; }
+  }
+  function estKey(e){ return e==='Listo' ? 'listo' : (e==='En proceso' ? 'proc' : 'pend'); }
+  function money(n){ return '$ ' + Number(n||0).toLocaleString('es-CO'); }
+  function moneyUSD(n){ return 'US$ ' + Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2}); }
+  function esFAA(r){ return /FAA/i.test(String(r.tipo||'')); }
+  function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  /* ================= PACIENTES ================= */
+  function cargar(){
+    var q = document.getElementById('q').value;
+    google.script.run
+      .withSuccessHandler(function(rows){ render(rows); })
+      .withFailureHandler(function(e){
+        document.getElementById('count').textContent = 'Error al cargar: ' + (e && e.message ? e.message : e);
+        document.getElementById('lista').innerHTML = '<div class="empty">No se pudieron cargar los pacientes.</div>';
+      })
+      .getPacientes(soloHoy, q);
+  }
+
+  function render(rows){
+    try {
+      if (rows == null) {
+        document.getElementById('count').textContent = 'El servidor no devolvió datos (getPacientes = null). Revisa Ejecuciones.';
+        document.getElementById('lista').innerHTML = '<div class="empty">Sin datos del servidor.</div>';
+        return;
+      }
+      if (typeof rows === 'string') {
+        rows = rows.trim() ? JSON.parse(rows) : [];
+      }
+      rows = (rows || []).map(function(r){
+        r.hechos   = r.hechos   || [];
+        r.examenes = r.examenes || [];
+        return r;
+      });
+      if(filtroSigaPend) rows = rows.filter(function(r){ return !String(r.siga||'').trim(); });
+
+      PAC = {}; rows.forEach(function(r){ PAC[r.id] = r; });
+      document.getElementById('count').textContent = rows.length + ' paciente(s)' + (soloHoy ? ' · hoy' : '');
+      var cont = document.getElementById('lista');
+      if (!rows.length){ cont.innerHTML = '<div class="empty">No hay pacientes para mostrar.</div>'; return; }
+
+      cont.innerHTML = rows.map(function(r){
+        r.hechos = r.hechos || []; r.examenes = r.examenes || [];
+        var particular = esParticular(r.empresa);   // <== NUEVO
+        var ccAlerta = ccPareceCelular(r.cc);        // <== NUEVO: cédula empieza en 3
+        var hechosSet = {}; r.hechos.forEach(function(h){ hechosSet[h] = 1; });
+        var done = r.examenes.filter(function(e){ return hechosSet[e]; }).length;
+        var exHtml = r.examenes.map(function(e){
+          var on = !!hechosSet[e];
+          var cid = 'c_' + r.id + '_' + Math.random().toString(36).slice(2,7);
+          return '<div class="exrow' + (on?' done':'') + '">'
+            + '<input type="checkbox" id="' + cid + '" data-ex="' + esc(e) + '" ' + (on?'checked':'')
+            + ' onchange="toggleEx(this,\'' + r.id + '\')">'
+            + '<label for="' + cid + '">' + esc(e) + '</label></div>';
+        }).join('');
+
+        var certEstadoTxt = '';
+        if (r.envioCertificado){ certEstadoTxt = '✓ Enviado ' + esc(r.envioCertificado); }
+        else if (r.estadoEnvioCertificado && r.estadoEnvioCertificado.indexOf('Error') === 0){ certEstadoTxt = esc(r.estadoEnvioCertificado); }
+        var certEstadoCls = (r.estadoEnvioCertificado && r.estadoEnvioCertificado.indexOf('Error') === 0) ? 'certestado err' : 'certestado';
+
+        var certHtml = '<div class="certbox">'
+              + '<label class="switch-label"><input type="checkbox" id="lentes_' + r.id + '" ' + (r.usaLentes==='Si'?'checked':'') + ' onchange="toggleLentes(this,\'' + r.id + '\')"> 👓 Usa lentes correctores</label>'
+              + '<label class="switch-label"><input type="checkbox" id="protectores_' + r.id + '" ' + (r.usaProtectoresAuditivos==='Si'?'checked':'') + ' onchange="toggleProtectores(this,\'' + r.id + '\')"> 🦻 Usa protectores auditivos</label>'
+              + (r.elegibleCertificado
+                  ? ('<label class="switch-label"><input type="checkbox" id="cert_' + r.id + '" ' + (r.enviarCertificado==='Si'?'checked':'') + ' onchange="toggleCertificado(this,\'' + r.id + '\')"> 📄 Enviar certificado a empresa</label>'
+                     + '<span class="' + certEstadoCls + '" id="certestado_' + r.id + '">' + certEstadoTxt + '</span>')
+                  : '')
+            + '</div>';
+
+        /* ==== ASISTENCIA: bloqueada si es Particular y no hay pago ==== */
+        var ccStr = String(r.cc || '');
+        var tienePago = !!(ccStr && COBRADOS[ccStr] != null);
+        var bloqueadoPorPago = particular && !tienePago;
+
+        var asistioHtml;
+        if (r.asistio === 'Si'){
+          asistioHtml = '<div class="chip-asistio">✓ Asistió</div>';
+        } else if (bloqueadoPorPago){
+          asistioHtml = '<div class="asistio-bloq" id="asistiobox_' + r.id + '" title="Registre primero el pago">'
+              + '<input type="checkbox" disabled> 🔒 Requiere pago</div>';
+        } else {
+          asistioHtml = '<label class="asistio-pend" id="asistiobox_' + r.id + '">'
+              + '<input type="checkbox" id="chkAsistio_' + r.id + '" onchange="marcarAsistio(this,\'' + r.id + '\')"> ¿Asistió?'
+            + '</label>';
+        }
+
+        var claveCargo = claveCargosJS(r.empresa);
+        var cargoHtml = (claveCargo && CARGOS_EMPRESA[claveCargo])
+          ? ('<div class="cargobox">'
+              + '<label>Cargo:</label>'
+              + '<select id="cargo_' + r.id + '" onchange="guardarCargo(this,\'' + r.id + '\')">'
+                + '<option value="">— Seleccionar —</option>'
+                + CARGOS_EMPRESA[claveCargo].map(function(c){
+                    return '<option value="' + esc(c) + '"' + (r.cargo===c?' selected':'') + '>' + esc(c) + '</option>';
+                  }).join('')
+              + '</select>'
+              + '<span class="saving" id="cargosv_' + r.id + '">guardado ✓</span>'
+            + '</div>')
+          : '';
+
+        var obsHtml = '<div class="obsbox">'
+            + '<label>Otras observaciones:</label>'
+            + '<textarea id="obs_' + r.id + '" rows="2" placeholder="Opcional — se imprime en el certificado si se diligencia">' + esc(r.observacionesAdicionales||'') + '</textarea>'
+            + '<button class="obs-btn" onclick="guardarObservaciones(\'' + r.id + '\')">Guardar</button>'
+            + '<span class="sigaok" id="obsok_' + r.id + '"></span>'
+          + '</div>';
+
+        /* ==== PAGO: solo se muestra a Particulares ==== */
+        var pagoHtml = particular
+          ? ('<div class="formabox">'
+              + '<label>💳 Pago:</label>'
+              + '<div class="pagos" id="pagos_' + r.id + '">' + (esFAA(r) ? pagoRow(150, 'USD') : pagoRow(r.tarifa || '', 'COP')) + '</div>'
+              + '<button class="btn-split" onclick="addPago(\'pagos_' + r.id + '\')">+ dividir</button>'
+              + '<button class="cobrar-btn" onclick="cobrar(\'' + r.id + '\')">Cobrar</button>'
+              + '<span class="cobrado" id="cob_' + r.id + '"></span>'
+            + '</div>')
+          : '';
+
+                var refraccionHtml = '';
+        if (r.usaLentes === 'Si') {
+          var refHecha = (r.refraccionHecha === 'Si');
+          refraccionHtml = '<div class="refraccion-box' + (refHecha ? ' hecha' : '') + '" id="refraccionbox_' + r.id + '"'
+            + (refHecha ? '' : (' onclick="toggleRefraccion(\'' + r.id + '\',true)"'))
+            + '>' + (refHecha ? '✓ REFRACCIÓN REALIZADA' : '👓 REFRACCIÓN PENDIENTE — clic para marcar')
+            + '</div>';
+        }return '<div class="card" id="card_' + r.id + '">'
+          + (ccAlerta ? '<div class="alerta-banner">⚠️ Verificar cédula: el número empieza en 3 y podría ser un celular digitado por error. Confirme el documento de identidad con el paciente antes de continuar.</div>' : '')
+          + '<div class="top"><div>'
+            + '<div class="nombre">' + esc(r.nombre || '(sin nombre)') + '</div>'
+            + '<div class="meta"><span class="chip' + (ccAlerta ? ' chip-alerta-cc' : '') + '">CC ' + esc(r.cc || '—') + (ccAlerta ? ' ⚠️' : '') + '</span>'
+              + '<span class="chip">' + esc(r.empresa || '—') + '</span>'
+              + '<span class="chip">' + esc(r.licencia || '—') + '</span>'
+              + '<span class="chip">' + esc(r.edad) + ' años</span>'
+              + '<span class="chip">🕐 ' + esc(r.hora) + '</span>'
+              + '<span class="chip">' + esc(r.tipo) + '</span>'
+              + ((particular && r.tarifa) ? '<span class="chip" style="background:#e8f5e9;color:#1b5e40;font-weight:700;">💲 ' + money(r.tarifa) + '</span>' : '')
+              + (String(r.siga||'').trim() ? '<span class="chip" style="background:#e0f2fe;color:#075985;font-weight:700;">SIGA ' + esc(r.siga) + '</span>' : '<span class="chip chip-warn">⚠ SIGA pendiente</span>')
+              + '</div>'
+          + '</div><div style="text-align:right;">'
+            + '<div style="margin-bottom:6px;">' + asistioHtml + '</div>'
+            + (particular ? '<div id="badge_' + r.id + '" class="badge-cob" style="display:none;">✓ Cobrado</div>' : '')
+            + '<select class="estado-sel est-' + estKey(r.estado) + '" onchange="cambiarEstado(this,\'' + r.id + '\')">'
+              + opt('Pendiente', r.estado) + opt('En proceso', r.estado) + opt('Listo', r.estado)
+            + '</select><div class="saving" id="sv_' + r.id + '">guardado ✓</div>'
+            + '<div><button class="del-btn" onclick="eliminarPaciente(\'' + r.id + '\')">🗑 Eliminar</button></div>'
+                   + '</div></div>'
+          + refraccionHtml
+          + (r.examenes.length
+              ? ('<div class="exams">' + exHtml + '</div><div class="prog" id="prog_' + r.id + '">' + done + ' de ' + r.examenes.length + ' exámenes hechos</div>')
+              : '<div class="prog">Sin lista de exámenes registrada.</div>')
+          + pagoHtml
+            + '<div class="sigabox">'
+              + '<label>N° SIGA:</label>'
+              + '<input id="siga_' + r.id + '" value="' + esc(r.siga||'') + '" placeholder="Pendiente — escribir N°" class="' + (String(r.siga||'').trim()?'':'pend') + '">'
+              + '<button class="siga-btn" onclick="guardarSiga(\'' + r.id + '\')">Guardar SIGA</button>'
+              + '<span class="sigaok" id="sigaok_' + r.id + '"></span>'
+            + '</div>'
+            + cargoHtml
+            + certHtml
+            + obsHtml
+          + '</div>';
+      }).join('');
+      aplicarCobrados();
+    } catch (err) {
+      document.getElementById('count').textContent = 'Error al dibujar el tablero: ' + (err && err.message ? err.message : err);
+      document.getElementById('lista').innerHTML = '<div class="empty">Ocurrió un error al mostrar los pacientes.</div>';
+    }
+  }
+  function opt(v, sel){ return '<option' + (v===sel?' selected':'') + '>' + v + '</option>'; }
+  function flash(id){ var s = document.getElementById('sv_'+id); if(s){ s.style.opacity=1; setTimeout(function(){ s.style.opacity=0; }, 1200); } }
+
+  function toggleEx(el, id){
+    var examen = el.getAttribute('data-ex');
+    var row = el.closest('.exrow'); if (row) row.className = 'exrow' + (el.checked ? ' done' : '');
+    google.script.run.withSuccessHandler(function(){ flash(id); prog(id); }).actualizarExamen(id, examen, el.checked);
+  }
+  function prog(id){
+    var card = document.getElementById('card_'+id); if(!card) return;
+    var total = card.querySelectorAll('.exrow').length;
+    var done = card.querySelectorAll('.exrow input:checked').length;
+    var p = document.getElementById('prog_'+id); if(p) p.textContent = done + ' de ' + total + ' exámenes hechos';
+  }
+  function cambiarEstado(el, id){
+    el.className = 'estado-sel est-' + estKey(el.value);
+    google.script.run.withSuccessHandler(function(){ flash(id); }).actualizarEstado(id, el.value);
+  }
+
+  /* ================= CERTIFICADO MÉDICO ================= */
+  function toggleCertificado(el, id){
+    var val = el.checked ? 'Si' : 'No';
+    var span = document.getElementById('certestado_' + id);
+    el.disabled = true;
+    span.className = 'certestado';
+    span.textContent = val === 'Si' ? 'enviando…' : '';
+    google.script.run
+      .withSuccessHandler(function(res){
+        el.disabled = false;
+        if (!res || !res.ok){
+          span.className = 'certestado err';
+          span.textContent = 'Error: ' + (res && res.msg ? res.msg : 'no se pudo enviar');
+          el.checked = false;
+          return;
+        }
+        if (res.enviado){
+          span.className = 'certestado';
+          span.textContent = '✓ Enviado ' + res.fecha;
+          if (PAC[id]){ PAC[id].envioCertificado = res.fecha; PAC[id].enviarCertificado = 'Si'; }
+        } else {
+          span.textContent = '';
+          if (PAC[id]){ PAC[id].enviarCertificado = 'No'; }
+        }
+      })
+      .withFailureHandler(function(e){
+        el.disabled = false;
+        el.checked = false;
+        span.className = 'certestado err';
+        span.textContent = 'Error: ' + (e && e.message ? e.message : e);
+      })
+      .actualizarEnviarCertificado(id, val);
+  }
+
+  function toggleLentes(el, id){
+    var val = el.checked ? 'Si' : 'No';
+    google.script.run
+      .withSuccessHandler(function(){ flash(id); if (PAC[id]) PAC[id].usaLentes = val; })
+      .withFailureHandler(function(e){ el.checked = !el.checked; alert('Error al guardar: ' + (e && e.message ? e.message : e)); })
+      .actualizarUsaLentes(id, val);
+  }
+
+  function toggleProtectores(el, id){
+    var val = el.checked ? 'Si' : 'No';
+    google.script.run
+      .withSuccessHandler(function(){ flash(id); if (PAC[id]) PAC[id].usaProtectoresAuditivos = val; })
+      .withFailureHandler(function(e){ el.checked = !el.checked; alert('Error al guardar: ' + (e && e.message ? e.message : e)); })
+      .actualizarUsaProtectores(id, val);
+  }  function toggleRefraccion(id, marcar){
+    var box = document.getElementById('refraccionbox_' + id);
+    if (box) box.style.pointerEvents = 'none';
+    google.script.run
+      .withSuccessHandler(function(){
+        if (PAC[id]) PAC[id].refraccionHecha = 'Si';
+        if (box){
+          box.className = 'refraccion-box hecha';
+          box.textContent = '✓ REFRACCIÓN REALIZADA';
+          box.removeAttribute('onclick');
+          box.style.pointerEvents = '';
+        }
+      })
+      .withFailureHandler(function(e){
+        if (box) box.style.pointerEvents = '';
+        alert('Error al guardar: ' + (e && e.message ? e.message : e));
+      })
+      .actualizarRefraccion(id, true);
+  }
+
+  /* ================= ASISTENCIA (irreversible) ================= */
+  function marcarAsistio(el, id){
+    if (!el.checked) return; // no se permite desmarcar
+    var p = PAC[id];
+    var nombre = p ? (p.nombre || 'este paciente') : 'este paciente';
+
+    /* ==== NUEVO: bloqueo por falta de pago (solo Particulares) ==== */
+    if (p && esParticular(p.empresa)){
+      var cc = String(p.cc || '');
+      if (!cc || COBRADOS[cc] == null){
+        el.checked = false;
+        alert('No se puede confirmar la asistencia.\n\n' + nombre + ' es paciente PARTICULAR y aún no tiene un pago registrado.\n\nRegistre primero el cobro con el botón "Cobrar".');
+        return;
+      }
+    }
+
+    if (!confirm('¿Confirmar que ' + nombre + ' SÍ asistió?\n\nEsta acción no se puede deshacer y va a generar los formatos médicos correspondientes.')){
+      el.checked = false;
+      return;
+    }
+    var box = document.getElementById('asistiobox_' + id);
+    el.disabled = true;
+    box.style.opacity = '0.6';
+    google.script.run
+      .withSuccessHandler(function(res){
+        if (!res || !res.ok){
+          el.disabled = false;
+          el.checked = false;
+          box.style.opacity = '1';
+          alert('No se pudo confirmar la asistencia: ' + (res && res.msg ? res.msg : 'error desconocido'));
+          return;
+        }
+        if (PAC[id]) PAC[id].asistio = 'Si';
+        box.outerHTML = '<div class="chip-asistio">✓ Asistió</div>';
+        if (res.formatosGenerados === false){
+          alert('Asistencia confirmada, pero hubo un error generando los formatos médicos: ' + (res.errorFormatos || '') + '\n\nAvise para revisarlo manualmente.');
+        }
+      })
+      .withFailureHandler(function(e){
+        el.disabled = false;
+        el.checked = false;
+        box.style.opacity = '1';
+        alert('Error al confirmar asistencia: ' + (e && e.message ? e.message : e));
+      })
+      .actualizarAsistio(id, 'Si');
+  }
+
+  /* ================= CAJA ================= */
+  function pagoRow(valor, moneda){
+    var usd = (moneda === 'USD');
+    return '<div class="pago-row">'
+      + '<select class="pago-moneda" title="Moneda"><option value="COP"' + (usd?'':' selected') + '>COP $</option><option value="USD"' + (usd?' selected':'') + '>USD US$</option></select>'
+      + '<select class="pago-forma"><option value="E">Efectivo</option><option value="T">Transferencia</option><option value="DB">Datáfono débito</option><option value="DC">Datáfono crédito</option></select>'
+      + '<input class="val pago-valor" type="number" step="any" min="0" value="' + (valor||'') + '" placeholder="Valor">'
+      + '<button class="del-pago" onclick="this.parentNode.remove()">✕</button>'
+      + '</div>';
+  }
+  function addPago(contId){
+    // la fila nueva toma la moneda de la primera fila del mismo cobro
+    var primera = document.querySelector('#' + contId + ' .pago-moneda');
+    document.getElementById(contId).insertAdjacentHTML('beforeend', pagoRow('', primera ? primera.value : 'COP'));
+  }
+  function leerPagos(contId){
+    var pagos = [];
+    document.getElementById(contId).querySelectorAll('.pago-row').forEach(function(rw){
+      var forma = rw.querySelector('.pago-forma').value;
+      var mon = rw.querySelector('.pago-moneda');
+      var moneda = mon ? mon.value : 'COP';
+      var valor = Number(rw.querySelector('.pago-valor').value) || 0;
+      if(valor > 0) pagos.push({ forma:forma, valor:valor, moneda:moneda });
+    });
+    return pagos;
+  }
+
+  function cobrar(id){
+    var r = PAC[id]; if(!r) return;
+    var pagos = leerPagos('pagos_'+id);
+    if(!pagos.length){ alert('Pon al menos un valor para cobrar.'); return; }
+    var concepto = (r.examenes && r.examenes.length) ? r.examenes.join(', ') : (r.tipo || 'Examen aeromédico');
+    var cob = document.getElementById('cob_'+id); cob.textContent = 'guardando…';
+    google.script.run.withSuccessHandler(function(res){
+      cob.textContent = 'cobrado ✓';
+      bloquearPago(id);
+      pintarCaja(res);
+      marcarCobrados();
+      desbloquearAsistio(id);   // <== NUEVO: habilita el check de asistencia
+    }).registrarCobro({ pagos:pagos, concepto:concepto, cc:r.cc, paciente:r.nombre });
+  }
+
+  /* ==== NUEVO: al cobrar, convierte el chip bloqueado en check activo ==== */
+  function desbloquearAsistio(id){
+    var box = document.getElementById('asistiobox_' + id);
+    if (!box) return;
+    if (!box.classList.contains('asistio-bloq')) return;
+    box.outerHTML = '<label class="asistio-pend" id="asistiobox_' + id + '">'
+      + '<input type="checkbox" id="chkAsistio_' + id + '" onchange="marcarAsistio(this,\'' + id + '\')"> ¿Asistió?'
+      + '</label>';
+  }
+
+  function toggleAdic(){ document.getElementById('adic').classList.toggle('open'); }
+
+  function guardarAdic(){
+    var concepto = document.getElementById('adConcepto').value.trim();
+    var nombre = document.getElementById('adNombre').value.trim();
+    var cc = document.getElementById('adCC').value.trim();
+    if(!concepto){ alert('Escribe el concepto.'); return; }
+    var pagos = leerPagos('adPagos');
+    if(!pagos.length){ alert('Pon al menos un valor.'); return; }
+    google.script.run.withSuccessHandler(function(res){
+      document.getElementById('adConcepto').value = '';
+      document.getElementById('adNombre').value = '';
+      document.getElementById('adCC').value = '';
+      document.getElementById('adPagos').innerHTML = pagoRow('', 'COP');
+      document.getElementById('adic').classList.remove('open');
+      pintarCaja(res);
+      marcarCobrados();
+    }).registrarCobro({ pagos:pagos, concepto:concepto, cc:cc, paciente:nombre });
+  }
+
+  function cargarCaja(){
+    var f = document.getElementById('cajaFecha').value;
+    document.getElementById('cajaTot').innerHTML = '<div style="color:#5a6678;font-size:13px;padding:8px;">Cargando caja…</div>';
+    google.script.run
+      .withSuccessHandler(pintarCaja)
+      .withFailureHandler(function(e){
+        document.getElementById('cajaTot').innerHTML =
+          '<div style="color:#b91c1c;font-size:13px;padding:8px;">⚠ Error al cargar caja: ' + (e && e.message ? e.message : e) + '</div>';
+      })
+      .getResumenCaja(f);
+  }
+
+  function pintarCaja(res){
+   try{
+    if(typeof res === 'string') res = JSON.parse(res);
+    if(!res){ return; }
+    if(!document.getElementById('cajaFecha').value){ document.getElementById('cajaFecha').value = res.fecha; }
+    document.getElementById('cajaTot').innerHTML =
+        totCard('e','💵 Efectivo', res.E)
+      + totCard('t','🏦 Transferencia', res.T)
+      + totCard('d','💳 Débito', res.DB)
+      + totCard('dc','💳 Crédito', res.DC)
+      + totCard('total','TOTAL PESOS · ' + (res.count - ((res.usd&&res.usd.count)||0)) + ' mov.', res.total)
+      + ((res.usd && res.usd.total) ? '<div class="tot usd"><div class="lbl">💵 DÓLARES · ' + res.usd.count + ' mov.</div><div class="val">' + moneyUSD(res.usd.total) + '</div>'
+          + '<div class="lbl" style="margin-top:4px;">' + ['E','T','DB','DC'].filter(function(k){return res.usd[k];}).map(function(k){return {E:'Efec.',T:'Transf.',DB:'Déb.',DC:'Créd.'}[k]+' '+moneyUSD(res.usd[k]);}).join(' · ') + '</div></div>' : '');
+    var lst = document.getElementById('cajaList');
+    if(!res.entries || !res.entries.length){ lst.innerHTML = '<div style="color:#7a8699;padding:8px 0;">Sin movimientos en esta fecha.</div>'; return; }
+    lst.innerHTML = '<table><tr><th>Hora</th><th>Paciente</th><th>CC</th><th>SIGA</th><th>Forma</th><th class="r">Valor</th><th>Concepto</th></tr>'
+      + res.entries.map(function(e){
+          var fm = e.forma==='E'?'Efectivo':(e.forma==='T'?'Transferencia':(e.forma==='DB'?'Datáfono débito':(e.forma==='DC'?'Datáfono crédito':'Datáfono')));
+          return '<tr><td>'+esc(e.hora)+'</td><td>'+esc(e.paciente||'—')+'</td><td>'+esc(e.cc||'—')+'</td><td>'+esc(e.siga||'—')+'</td><td>'+fm+'</td><td class="r">'+(e.moneda==='USD' ? moneyUSD(e.valor)+'<span class="mon-usd">USD</span>' : money(e.valor))+'</td><td>'+esc(e.concepto||'')+'</td></tr>';
+        }).join('')
+      + '</table>';
+   }catch(err){
+     document.getElementById('cajaTot').innerHTML =
+       '<div style="color:#b91c1c;font-size:13px;padding:8px;">⚠ Error al dibujar caja: ' + (err && err.message ? err.message : err) + '</div>';
+   }
+  }
+  function totCard(cls,lbl,val){ return '<div class="tot '+cls+'"><div class="lbl">'+lbl+'</div><div class="val">'+money(val)+'</div></div>'; }
+
+  /* ===== Marcar pacientes ya cobrados (cruce por cédula con cobros de HOY) ===== */
+  function marcarCobrados(){
+    google.script.run.withSuccessHandler(function(resStr){
+      try{
+        var res = (typeof resStr === 'string') ? JSON.parse(resStr) : resStr;
+        if(!res || !res.entries){ return; }
+        COBRADOS = {};
+        res.entries.forEach(function(e){
+          var cc = String(e.cc||''); if(!cc) return;
+          COBRADOS[cc] = (COBRADOS[cc]||0) + Number(e.valor||0);
+        });
+        aplicarCobrados();
+      }catch(err){}
+    }).getResumenCaja('');
+  }
+  function aplicarCobrados(){
+    Object.keys(PAC).forEach(function(id){
+      var cc = String(PAC[id].cc||'');
+      var pagado = cc && (COBRADOS[cc] != null);
+      var badge = document.getElementById('badge_'+id);
+      var card  = document.getElementById('card_'+id);
+      var cob   = document.getElementById('cob_'+id);
+      if(badge) badge.style.display = pagado ? 'inline-block' : 'none';
+      if(card){ if(pagado) card.classList.add('pagado'); else card.classList.remove('pagado'); }
+      if(cob){
+        if(pagado) cob.textContent = '✓ cobrado ' + money(COBRADOS[cc]);
+        else if(cob.textContent.indexOf('✓') === 0) cob.textContent = '';
+      }
+      if(pagado){
+        bloquearPago(id);
+        desbloquearAsistio(id);   // <== NUEVO
+      }
+    });
+  }
+  function bloquearPago(id){
+    var cob = document.getElementById('cob_'+id); if(!cob) return;
+    var box = cob.closest('.formabox'); if(!box) return;
+    box.querySelectorAll('select, input, button').forEach(function(el){ el.disabled = true; });
+    box.classList.add('pagado-box');
+  }
+
+  /* ===== SIGA ===== */
+  function toggleFiltroSiga(){
+    filtroSigaPend = !filtroSigaPend;
+    document.getElementById('btnSigaPend').className = 'tool-btn' + (filtroSigaPend ? ' active' : '');
+    if(filtroSigaPend){ setHoy(false); }
+    else { cargar(); }
+  }
+  function guardarSiga(id){
+    var inp = document.getElementById('siga_'+id);
+    var val = inp.value.trim();
+    var ok = document.getElementById('sigaok_'+id);
+    ok.textContent = 'guardando…';
+    google.script.run
+      .withSuccessHandler(function(){
+        ok.textContent = 'SIGA guardado ✓';
+        inp.className = val ? '' : 'pend';
+        if(PAC[id]) PAC[id].siga = val;
+      })
+      .withFailureHandler(function(e){ ok.textContent = 'error: ' + (e&&e.message?e.message:e); })
+      .actualizarSiga(id, val);
+  }
+
+  /* ===== eliminar paciente ===== */
+  function eliminarPaciente(id){
+    var p = PAC[id];
+    var nombre = p ? (p.nombre || 'este paciente') : 'este paciente';
+    if(!confirm('¿Eliminar a ' + nombre + '?\n\nSe borrará del Tablero, del Sheet Y sus formatos de especialistas en Drive (van a la papelera). Esta acción no se puede deshacer.')) return;
+    var card = document.getElementById('card_'+id);
+    if(card){ card.style.opacity = '0.4'; }
+    google.script.run
+      .withSuccessHandler(function(){ cargar(); })
+      .withFailureHandler(function(e){ if(card){card.style.opacity='1';} alert('Error al eliminar: ' + (e&&e.message?e.message:e)); })
+      .eliminarPaciente(id);
+  }
+
+  /* ================= INIT ================= */
+  /* Cargamos primero los cobros del día, luego los cargos, luego los pacientes.
+     Así el bloqueo de asistencia por pago ya está resuelto en el primer render. */
+  google.script.run
+    .withSuccessHandler(function(resStr){
+      try{
+        var res = (typeof resStr === 'string') ? JSON.parse(resStr) : resStr;
+        COBRADOS = {};
+        if(res && res.entries){
+          res.entries.forEach(function(e){
+            var cc = String(e.cc||''); if(!cc) return;
+            COBRADOS[cc] = (COBRADOS[cc]||0) + Number(e.valor||0);
+          });
+        }
+      }catch(err){ COBRADOS = {}; }
+      initCargosYPacientes();
+    })
+    .withFailureHandler(function(){ COBRADOS = {}; initCargosYPacientes(); })
+    .getResumenCaja('');
+
+  function initCargosYPacientes(){
+    google.script.run
+      .withSuccessHandler(function(res){
+        if (typeof res === 'string') { try { res = JSON.parse(res); } catch(e){ res = {}; } }
+        CARGOS_EMPRESA = res || {};
+        cargar();
+      })
+      .withFailureHandler(function(){
+        CARGOS_EMPRESA = {};
+        cargar();
+      })
+      .getCargosPorEmpresa();
+  }
+
+  cargarCaja();
+</script>
+</body>
+</html>

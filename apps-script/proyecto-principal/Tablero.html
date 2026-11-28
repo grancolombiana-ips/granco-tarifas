@@ -195,9 +195,7 @@
       <select id="anulMotivo" onchange="anulMotivoCambio()"><option value="">— Elegir —</option></select>
       <label for="anulDetalle" id="anulDetalleLbl">Detalle (opcional)</label>
       <textarea id="anulDetalle" maxlength="500" placeholder="Explica brevemente"></textarea>
-      <label for="anulPin">Tu PIN</label>
-      <input type="password" id="anulPin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
-      <div class="anul-nota">El registro no se borra: queda marcado como anulado y se guarda en la bitácora con tu nombre.</div>
+      <div class="anul-nota">El registro no se borra: queda marcado como anulado y se guarda en la bitácora con el nombre elegido.</div>
       <div class="anul-err" id="anulErr"></div>
       <div class="anul-botones">
         <button type="button" class="anul-cancelar" onclick="cerrarAnular()">Cancelar</button>
@@ -812,7 +810,6 @@
     document.getElementById('anulQuien').textContent = (nom.trim() || 'Paciente') + (p.cc ? ' · ' + p.cc : '');
     document.getElementById('anulMotivo').value = '';
     document.getElementById('anulDetalle').value = '';
-    document.getElementById('anulPin').value = '';
     document.getElementById('anulErr').style.display = 'none';
     document.getElementById('anulOk').disabled = false;
     anulMotivoCambio();
@@ -835,7 +832,6 @@
 
   function cerrarAnular(){
     document.getElementById('anulFondo').classList.remove('ver');
-    document.getElementById('anulPin').value = '';
     anulId = null;
   }
 
@@ -845,11 +841,9 @@
     var usuario = document.getElementById('anulUsuario').value;
     var motivo = document.getElementById('anulMotivo').value;
     var detalle = document.getElementById('anulDetalle').value.trim();
-    var pin = document.getElementById('anulPin').value.trim();
     if (!usuario) return anulError_('Elige quién anula.');
     if (!motivo) return anulError_('Elige el motivo.');
     if (motivo === 'Otro' && detalle.length < 5) return anulError_('Escribe el detalle del motivo.');
-    if (!/^\d{4,6}$/.test(pin)) return anulError_('Escribe tu PIN (4 a 6 números).');
     var btn = document.getElementById('anulOk'); btn.disabled = true;
     document.getElementById('anulErr').style.display = 'none';
     var id = anulId;
@@ -857,16 +851,15 @@
       .withSuccessHandler(function(res){
         btn.disabled = false;
         if (res && res.ok){ cerrarAnular(); cargar(); }
-        else { document.getElementById('anulPin').value = ''; anulError_((res && res.error) || 'No se pudo anular.'); }
+        else { anulError_((res && res.error) || 'No se pudo anular.'); }
       })
       .withFailureHandler(function(e){ btn.disabled = false; anulError_('Error: ' + (e && e.message ? e.message : e)); })
-      .anularPaciente(id, usuario, pin, motivo, detalle);
+      .anularPaciente(id, usuario, motivo, detalle);
   }
 
   document.addEventListener('keydown', function(e){
     if (!document.getElementById('anulFondo').classList.contains('ver')) return;
     if (e.key === 'Escape') cerrarAnular();
-    if (e.key === 'Enter' && e.target && e.target.id === 'anulPin') confirmarAnular();
   });
 
   /* ================= INIT ================= */

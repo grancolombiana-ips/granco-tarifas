@@ -1,5 +1,5 @@
 /***********************************************************************
- *  ANULACIÓN DE PACIENTES CON PIN Y BITÁCORA
+ *  ANULACIÓN DE PACIENTES CON BITÁCORA
  *  ---------------------------------------------------------------
  *  Reemplaza el botón "Eliminar" del Tablero. Nada se borra:
  *   - La fila del paciente queda en "Registros" marcada como anulada
@@ -8,21 +8,11 @@
  *     que está protegida y nunca se edita.
  *   - Los formatos en Drive no se tocan.
  *
- *  Solo pueden anular "Recepción 1" y "Recepción 2", cada una con su PIN.
- *  Los PIN se guardan cifrados (con sal) en las Propiedades del script.
- *
- *  CÓMO ASIGNAR O CAMBIAR UN PIN (desde el editor):
- *   1. Configuración del proyecto ▸ Propiedades de script ▸ agregar:
- *        PIN_NUEVO_RECEPCION_1 = el PIN (4 a 6 dígitos)
- *        PIN_NUEVO_RECEPCION_2 = el PIN (4 a 6 dígitos)
- *   2. Ejecutar ▶ aplicarPinesNuevos
- *      Cifra los PIN y BORRA las propiedades PIN_NUEVO_… (no quedan a la vista).
+ *  Al anular se elige quién lo hace ("Recepción 1" o "Recepción 2")
+ *  y el motivo. No se pide PIN.
  ***********************************************************************/
 
-var ANUL_USUARIOS = {
-  'Recepción 1': 'PIN_RECEPCION_1',
-  'Recepción 2': 'PIN_RECEPCION_2'
-};
+var ANUL_USUARIOS = ['Recepción 1', 'Recepción 2'];
 var ANUL_MOTIVOS = [
   'Registro duplicado',
   'Registro de prueba',
@@ -32,15 +22,13 @@ var ANUL_MOTIVOS = [
 ];
 var ANUL_HOJA_BITACORA = 'Bitácora de anulaciones';
 var ANUL_COLUMNAS = ['Anulado', 'AnuladoPor', 'FechaAnulacion', 'MotivoAnulacion'];
-var ANUL_MAX_INTENTOS = 5;
-var ANUL_BLOQUEO_SEG = 15 * 60;
 var ANUL_TZ = 'America/Bogota';
 
 /* ===================== LLAMADAS DESDE EL TABLERO ===================== */
 
 /** Lista para la ventana de anulación (usuarios y motivos). */
 function getOpcionesAnulacion() {
-  return { usuarios: Object.keys(ANUL_USUARIOS), motivos: ANUL_MOTIVOS };
+  return { usuarios: ANUL_USUARIOS, motivos: ANUL_MOTIVOS };
 }
 
 /** { id: { por, fecha, motivo } } de todos los pacientes anulados. */
@@ -66,19 +54,16 @@ function getAnulados() {
 /**
  * Anula un paciente. Devuelve { ok:true } o { ok:false, error:'texto para mostrar' }.
  */
-function anularPaciente(id, usuario, pin, motivo, detalle) {
+function anularPaciente(id, usuario, motivo, detalle) {
   id = String(id || '').trim();
   usuario = String(usuario || '');
   motivo = String(motivo || '');
   detalle = String(detalle || '').trim().substring(0, 500);
 
   if (!id) return { ok: false, error: 'Falta el paciente.' };
-  if (!ANUL_USUARIOS[usuario]) return { ok: false, error: 'Elige quién anula.' };
+  if (ANUL_USUARIOS.indexOf(usuario) === -1) return { ok: false, error: 'Elige quién anula.' };
   if (ANUL_MOTIVOS.indexOf(motivo) === -1) return { ok: false, error: 'Elige un motivo.' };
   if (motivo === 'Otro' && detalle.length < 5) return { ok: false, error: 'Escribe el detalle del motivo.' };
-
-  var pinOk = anulVerificarPin_(usuario, String(pin || ''));
-  if (pinOk !== true) return { ok: false, error: pinOk };
 
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -114,39 +99,8 @@ function anularPaciente(id, usuario, pin, motivo, detalle) {
 
 /* ===================== ADMINISTRACIÓN (desde el editor) ===================== */
 
-/** Cifra los PIN escritos en PIN_NUEVO_RECEPCION_1 / _2 y borra el texto plano. */
-function aplicarPinesNuevos() {
-  var props = PropertiesService.getScriptProperties();
-  var hechos = [];
-  Object.keys(ANUL_USUARIOS).forEach(function (usuario) {
-    var clave = ANUL_USUARIOS[usuario];
-    var nuevo = props.getProperty(clave.replace('PIN_', 'PIN_NUEVO_'));
-    if (nuevo == null) return;
-    nuevo = String(nuevo).trim();
-    if (!/^\d{4,6}$/.test(nuevo)) throw new Error('El PIN de ' + usuario + ' debe tener de 4 a 6 dígitos.');
-    var sal = Utilities.getUuid();
-    props.setProperty(clave, sal + ':' + anulHash_(sal, nuevo));
-    props.deleteProperty(clave.replace('PIN_', 'PIN_NUEVO_'));
-    CacheService.getScriptCache().remove('anul_int_' + clave);
-    hechos.push(usuario);
-  });
-  anulHojaBitacora_(); // crea y protege la bitácora si no existe
-  Logger.log(hechos.length ? 'PIN actualizado para: ' + hechos.join(', ') : 'No había PIN_NUEVO_… para aplicar.');
-}
-
-/** Quita el bloqueo por intentos fallidos (si una recepcionista quedó bloqueada). */
-function quitarBloqueosPin() {
-  var cache = CacheService.getScriptCache();
-  Object.keys(ANUL_USUARIOS).forEach(function (u) { cache.remove('anul_int_' + ANUL_USUARIOS[u]); });
-  Logger.log('Bloqueos quitados.');
-}
-
 /** Prueba rápida de configuración. */
 function probarAnulacion() {
-  var props = PropertiesService.getScriptProperties();
-  Object.keys(ANUL_USUARIOS).forEach(function (u) {
-    Logger.log(u + ': ' + (props.getProperty(ANUL_USUARIOS[u]) ? 'PIN configurado' : 'SIN PIN'));
-  });
   var sh = anulHojaRegistros_();
   var cols = anulColumnas_(sh, true);
   Logger.log('Columnas de anulación en Registros: ' + ANUL_COLUMNAS.map(function (c) { return c + '=' + cols[c]; }).join(', '));
@@ -155,32 +109,6 @@ function probarAnulacion() {
 }
 
 /* ===================== INTERNAS ===================== */
-
-function anulVerificarPin_(usuario, pin) {
-  var clave = ANUL_USUARIOS[usuario];
-  var cache = CacheService.getScriptCache();
-  var kInt = 'anul_int_' + clave;
-  var intentos = Number(cache.get(kInt) || 0);
-  if (intentos >= ANUL_MAX_INTENTOS) {
-    return 'Demasiados intentos con el PIN de ' + usuario + '. Espera 15 minutos o pide que lo desbloqueen.';
-  }
-  var guardado = PropertiesService.getScriptProperties().getProperty(clave);
-  if (!guardado) return usuario + ' aún no tiene PIN asignado.';
-  var partes = guardado.split(':');
-  if (anulHash_(partes[0], pin) === partes[1]) {
-    cache.remove(kInt);
-    return true;
-  }
-  intentos++;
-  cache.put(kInt, String(intentos), ANUL_BLOQUEO_SEG);
-  var quedan = ANUL_MAX_INTENTOS - intentos;
-  return 'PIN incorrecto.' + (quedan > 0 ? ' Te quedan ' + quedan + ' intento(s).' : ' Quedó bloqueado 15 minutos.');
-}
-
-function anulHash_(sal, pin) {
-  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sal + '|' + pin, Utilities.Charset.UTF_8);
-  return bytes.map(function (b) { return ('0' + (b & 0xff).toString(16)).slice(-2); }).join('');
-}
 
 function anulHojaRegistros_() {
   var sh = SpreadsheetApp.getActive().getSheetByName('Registros');

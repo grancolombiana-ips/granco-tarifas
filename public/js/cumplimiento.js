@@ -255,6 +255,10 @@
           banner.className = 'gc-banner ok';
           banner.innerHTML = '✅ Tu registro quedó guardado. Te esperamos en la sede.';
           setTimeout(function () { banner.className = 'gc-banner'; }, 5000);
+          // Avisa a js/consentimiento.js para mostrar los exámenes y los consentimientos a firmar.
+          if (res.id) {
+            try { document.dispatchEvent(new CustomEvent('gc:registrado', { detail: { id: res.id, datos: d } })); } catch (e) {}
+          }
           return res;
         }
         throw new Error((res && MENSAJES[res.error]) || (res && res.error) || 'error desconocido');

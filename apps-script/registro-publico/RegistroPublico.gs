@@ -27,7 +27,7 @@ var VERSION_AVISO_VIGENTE = 'AP-2026-11';
 var COLUMNAS_NUEVAS = [
   'TipoDocumento', 'AutorizaDatos', 'FechaAutorizacion', 'VersionAviso',
   'AcudienteNombre', 'AcudienteTipoDoc', 'AcudienteDocumento', 'AcudienteParentesco',
-  'Origen', 'FormatosPendientes'
+  'Origen', 'FormatosPendientes', 'TokenEncuesta', 'CorreoCierre'
 ];
 
 /* ===================== ENTRADAS ===================== */
@@ -43,6 +43,8 @@ function doPost(e) {
   delete datos.token;
 
   if (datos.app === 'cta') return json_(registrarCTA_(datos));
+  if (datos.app === 'consentimiento') return json_(registrarConsentimiento_(datos));
+  if (datos.app === 'encuesta') return json_(registrarEncuesta_(datos));
   return json_(registrarTarifas_(datos));
 }
 

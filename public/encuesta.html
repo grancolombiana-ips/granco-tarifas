@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Encuesta de satisfacción · Servicios Grancolombiana IPS</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#eef2f8;color:#111827}
+  .cab{background:linear-gradient(135deg,#0b2a5b,#1d4ed8);color:#fff;padding:26px 20px 56px;text-align:center;position:relative;overflow:hidden}
+  .cab h1{margin:6px 0 4px;font-size:22px}.cab p{margin:0;opacity:.9;font-size:15px}
+  .avion{font-size:34px;display:inline-block;animation:vuelo 3.5s ease-in-out infinite}
+  @keyframes vuelo{0%,100%{transform:translate(-6px,2px) rotate(-4deg)}50%{transform:translate(6px,-4px) rotate(4deg)}}
+  @media (prefers-reduced-motion:reduce){.avion{animation:none}}
+  main{max-width:600px;margin:-36px auto 30px;padding:0 14px;position:relative}
+  .p{background:#fff;border-radius:16px;padding:16px 18px;margin-bottom:12px;box-shadow:0 4px 18px rgba(15,23,42,.07)}
+  .p h2{font-size:16px;margin:0 0 10px;line-height:1.35}
+  .p h2 small{display:block;font-weight:500;color:#6b7280;font-size:13px;margin-top:2px}
+  .ops{display:flex;flex-wrap:wrap;gap:8px}
+  .ops label{flex:1 1 auto;min-width:96px;text-align:center;border:2px solid #e5e7eb;border-radius:12px;padding:10px 8px;cursor:pointer;font-weight:600;font-size:14px;user-select:none}
+  .ops input{position:absolute;opacity:0;pointer-events:none}
+  .ops label.sel,.ops label:has(input:checked){border-color:#1d4ed8;background:#eff6ff;color:#1e3a8a}
+  .ops label:has(input:focus-visible){outline:3px solid #93c5fd}
+  .est .ops label{min-width:0;flex:1;font-size:20px;padding:8px 0}
+  .est .ext{display:flex;justify-content:space-between;color:#6b7280;font-size:12px;margin-top:4px}
+  select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;font-family:inherit}
+  textarea{min-height:96px;margin-top:8px}
+  .enviar{width:100%;border:0;border-radius:999px;background:#f59e0b;color:#111;font-weight:800;font-size:17px;padding:15px;cursor:pointer}
+  .enviar:disabled{opacity:.55;cursor:wait}
+  .err{color:#b91c1c;font-weight:700;text-align:center;margin:10px 0;min-height:1px}
+  .fin{text-align:center;padding:30px 18px}
+  .fin .g{font-size:52px}
+  .nota{font-size:12.5px;color:#6b7280;text-align:center;line-height:1.45;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="cab"><span class="avion" aria-hidden="true">✈️</span><h1>¿Cómo fue tu visita?</h1><p>Servicios Grancolombiana IPS · menos de 1 minuto</p></div>
+<main id="app">
+  <form id="f" novalidate>
+    <div class="p"><h2>1. En general, ¿cómo calificas tu experiencia con nuestros servicios?</h2>
+      <div class="ops" data-n="experiencia"></div></div>
+    <div class="p"><h2>2. ¿Recomendarías nuestra IPS a familiares y amigos?</h2>
+      <div class="ops" data-n="recomendaria"></div></div>
+    <div class="p est"><h2>3. ¿Cómo te pareció el tiempo que duró tu atención?<small>1 = muy largo · 5 = muy adecuado</small></h2>
+      <div class="ops" data-n="tiempo" data-escala="1"></div></div>
+    <div class="p est"><h2>4. ¿Cómo fue el trato del personal (recepción, laboratorio, médicos)?<small>1 = muy malo · 5 = excelente</small></h2>
+      <div class="ops" data-n="trato" data-escala="1"></div></div>
+    <div class="p"><h2>5. ¿Te explicaron con claridad los exámenes, los procedimientos y cómo recibirías tus resultados?</h2>
+      <div class="ops" data-n="claridad"></div></div>
+    <div class="p est"><h2>6. ¿Cómo calificas la comodidad y la limpieza de las instalaciones?<small>1 = muy mala · 5 = excelente</small></h2>
+      <div class="ops" data-n="instalaciones" data-escala="1"></div></div>
+    <div class="p"><h2>¿Quieres contarnos algo más? <small>Opcional</small></h2>
+      <select id="tipoComentario">
+        <option value="">Tipo de comentario…</option>
+        <option>Felicitación</option><option>Sugerencia</option><option>Queja o reclamo</option>
+      </select>
+      <textarea id="comentario" maxlength="1500" placeholder="Escribe aquí tu comentario"></textarea>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+    <button class="enviar" id="btn" type="submit">Enviar encuesta</button>
+    <p class="nota">Tus respuestas se usan solo para mejorar la calidad de la atención (Ley 1581 de 2012).<br>
+      Si escribes una queja o reclamo, la gestionamos como PQRS y te responderemos.</p>
+  </form>
+</main>
+<script>
+(function () {
+  var OPC = {
+    experiencia: ['Muy buena', 'Buena', 'Regular', 'Mala', 'Muy mala'],
+    recomendaria: ['Definitivamente sí', 'Probablemente sí', 'Probablemente no', 'Definitivamente no'],
+    claridad: ['Sí', 'En parte', 'No']
+  };
+  var q = new URLSearchParams(location.search), id = q.get('id') || '', t = q.get('t') || '';
+  var app = document.getElementById('app');
+  if (!id || !t) { app.innerHTML = '<div class="p fin"><div class="g">🔗</div><h2>Este enlace no es válido</h2><p>Abre la encuesta desde el botón del correo que te enviamos.</p></div>'; return; }
+
+  document.querySelectorAll('.ops').forEach(function (g) {
+    var n = g.dataset.n, lista = g.dataset.escala ? ['1', '2', '3', '4', '5'] : OPC[n];
+    g.setAttribute('role', 'radiogroup');
+    g.innerHTML = lista.map(function (v) { return '<label><input type="radio" name="' + n + '" value="' + v + '">' + v + '</label>'; }).join('');
+    g.addEventListener('change', function () { document.getElementById('err').textContent = ''; g.querySelectorAll('label').forEach(function (l) { l.classList.toggle('sel', l.firstChild.checked); }); });
+  });
+  function v(n) { var x = document.querySelector('input[name="' + n + '"]:checked'); return x ? x.value : ''; }
+
+  document.getElementById('f').onsubmit = function (e) {
+    e.preventDefault();
+    var err = document.getElementById('err'), btn = document.getElementById('btn');
+    var d = { id: id, t: t, experiencia: v('experiencia'), recomendaria: v('recomendaria'), tiempo: v('tiempo'), trato: v('trato'),
+      claridad: v('claridad'), instalaciones: v('instalaciones'),
+      tipoComentario: document.getElementById('tipoComentario').value, comentario: document.getElementById('comentario').value.trim() };
+    var falta = ['experiencia', 'recomendaria', 'tiempo', 'trato', 'claridad', 'instalaciones'].filter(function (k) { return !d[k]; });
+    if (falta.length) { err.textContent = 'Por favor responde las 6 preguntas (falta' + (falta.length > 1 ? 'n ' + falta.length : ' 1') + ').'; return; }
+    if (d.comentario && !d.tipoComentario) d.tipoComentario = 'Sugerencia';
+    err.textContent = ''; btn.disabled = true; btn.textContent = 'Enviando…';
+    fetch('/api/encuesta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+      .then(function (r) {
+        if (r.ok) {
+          app.innerHTML = '<div class="p fin"><div class="g">🛬</div><h2>¡Gracias por responder!</h2><p>' +
+            (r.duplicado ? 'Ya habíamos recibido tu encuesta para esta atención.' : 'Tu opinión nos ayuda a mejorar cada día.') + '</p><p>Buen vuelo ✈️</p></div>';
+          return;
+        }
+        var m = { enlace_invalido: 'Este enlace no es válido.', enlace_vencido: 'Este enlace ya venció (dura 15 días).', demasiados_intentos: 'Demasiados intentos. Espera unos minutos.' };
+        throw new Error(m[r.error] || 'No pudimos guardar tu encuesta. Intenta de nuevo.');
+      })
+      .catch(function (x) { btn.disabled = false; btn.textContent = 'Enviar encuesta'; err.textContent = x.message.indexOf('fetch') >= 0 ? 'Sin conexión. Intenta de nuevo.' : x.message; });
+  };
+})();
+</script>
+</body>
+</html>

@@ -78,6 +78,26 @@
   .card.pagado{border-left:4px solid #16a34a;}
   .del-btn{margin-top:8px;border:1px solid #f3c2c2;background:#fff;color:#b91c1c;padding:6px 11px;border-radius:8px;font-size:12px;cursor:pointer;font-weight:600;}
   .del-btn:hover{background:#fef2f2;}
+  /* ---- anulación ---- */
+  .anul-toggle{margin-left:8px;border:1px solid #cbd5e1;background:#fff;color:#475569;padding:3px 10px;border-radius:20px;font-size:12px;cursor:pointer;font-weight:600;}
+  .anul-toggle.on{background:#fef2f2;border-color:#f3c2c2;color:#b91c1c;}
+  .card.anulada{opacity:.85;border-left:4px solid #b91c1c;background:#fffafa;}
+  .anul-banda{margin-top:8px;padding:8px 10px;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:12.5px;line-height:1.4;}
+  .anul-fondo{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:9999;padding:16px;}
+  .anul-fondo.ver{display:flex;}
+  .anul-caja{background:#fff;border-radius:14px;max-width:420px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25);}
+  .anul-caja h3{margin:0 0 4px;color:#991b1b;font-size:18px;}
+  .anul-caja .quien{font-size:13px;color:#475569;margin-bottom:14px;}
+  .anul-caja label{display:block;font-size:12px;font-weight:700;color:#475569;margin:10px 0 4px;}
+  .anul-caja select,.anul-caja input,.anul-caja textarea{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;font-family:inherit;}
+  .anul-caja textarea{min-height:60px;resize:vertical;}
+  .anul-nota{font-size:12px;color:#64748b;margin-top:10px;}
+  .anul-err{display:none;margin-top:10px;padding:8px 10px;border-radius:8px;background:#fef2f2;color:#b91c1c;font-size:13px;font-weight:600;}
+  .anul-botones{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;}
+  .anul-botones button{border:0;border-radius:8px;padding:9px 16px;font-size:14px;font-weight:700;cursor:pointer;}
+  .anul-cancelar{background:#f1f5f9;color:#334155;}
+  .anul-ok{background:#b91c1c;color:#fff;}
+  .anul-ok:disabled{opacity:.6;cursor:wait;}
   .chip-warn{background:#fef2f2;color:#b91c1c;font-weight:700;}
   .sigabox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;border-top:1px dashed var(--linea);padding-top:10px;}
   .sigabox label{font-size:12px;color:#5a6678;font-weight:600;}
@@ -164,7 +184,27 @@
     <div class="caja-list" id="cajaList"></div>
   </div>
 
-  <div class="count" id="count">Cargando…</div>
+  <div class="count"><span id="count">Cargando…</span><button type="button" class="anul-toggle" id="btnVerAnulados" onclick="toggleVerAnulados()" style="display:none"></button></div>
+  <div class="anul-fondo" id="anulFondo" role="dialog" aria-modal="true" aria-labelledby="anulTitulo">
+    <div class="anul-caja">
+      <h3 id="anulTitulo">Anular registro</h3>
+      <div class="quien" id="anulQuien"></div>
+      <label for="anulUsuario">¿Quién anula?</label>
+      <select id="anulUsuario"><option value="">— Elegir —</option></select>
+      <label for="anulMotivo">Motivo</label>
+      <select id="anulMotivo" onchange="anulMotivoCambio()"><option value="">— Elegir —</option></select>
+      <label for="anulDetalle" id="anulDetalleLbl">Detalle (opcional)</label>
+      <textarea id="anulDetalle" maxlength="500" placeholder="Explica brevemente"></textarea>
+      <label for="anulPin">Tu PIN</label>
+      <input type="password" id="anulPin" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+      <div class="anul-nota">El registro no se borra: queda marcado como anulado y se guarda en la bitácora con tu nombre.</div>
+      <div class="anul-err" id="anulErr"></div>
+      <div class="anul-botones">
+        <button type="button" class="anul-cancelar" onclick="cerrarAnular()">Cancelar</button>
+        <button type="button" class="anul-ok" id="anulOk" onclick="confirmarAnular()">Anular</button>
+      </div>
+    </div>
+  </div>
   <div id="lista"></div>
 </div>
 
@@ -272,6 +312,12 @@
   function cargar(){
     var q = document.getElementById('q').value;
     google.script.run
+      .withSuccessHandler(function(m){ ANUL = m || {}; cargarPacientes_(q); })
+      .withFailureHandler(function(){ cargarPacientes_(q); })   // si falla, se muestran todos
+      .getAnulados();
+  }
+  function cargarPacientes_(q){
+    google.script.run
       .withSuccessHandler(function(rows){ render(rows); })
       .withFailureHandler(function(e){
         document.getElementById('count').textContent = 'Error al cargar: ' + (e && e.message ? e.message : e);
@@ -296,14 +342,19 @@
         return r;
       });
       if(filtroSigaPend) rows = rows.filter(function(r){ return !String(r.siga||'').trim(); });
+      var nAnul = rows.filter(function(r){ return ANUL[r.id]; }).length;
+      var bA = document.getElementById('btnVerAnulados');
+      if (bA){ bA.style.display = nAnul ? 'inline-block' : 'none'; bA.className = 'anul-toggle' + (verAnulados ? ' on' : ''); bA.textContent = verAnulados ? 'Ocultar anulados' : 'Ver anulados (' + nAnul + ')'; }
+      rows = rows.filter(function(r){ return verAnulados ? !!ANUL[r.id] : !ANUL[r.id]; });
 
       PAC = {}; rows.forEach(function(r){ PAC[r.id] = r; });
-      document.getElementById('count').textContent = rows.length + ' paciente(s)' + (soloHoy ? ' · hoy' : '');
+      document.getElementById('count').textContent = rows.length + (verAnulados ? ' anulado(s)' : ' paciente(s)') + (soloHoy ? ' · hoy' : '');
       var cont = document.getElementById('lista');
       if (!rows.length){ cont.innerHTML = '<div class="empty">No hay pacientes para mostrar.</div>'; return; }
 
       cont.innerHTML = rows.map(function(r){
         r.hechos = r.hechos || []; r.examenes = r.examenes || [];
+        if (ANUL[r.id]) return tarjetaAnulada_(r, ANUL[r.id]);
         var particular = esParticular(r.empresa);   // <== NUEVO
         var ccAlerta = ccPareceCelular(r.cc);        // <== NUEVO: cédula empieza en 3
         var hechosSet = {}; r.hechos.forEach(function(h){ hechosSet[h] = 1; });
@@ -406,7 +457,7 @@
             + '<select class="estado-sel est-' + estKey(r.estado) + '" onchange="cambiarEstado(this,\'' + r.id + '\')">'
               + opt('Pendiente', r.estado) + opt('En proceso', r.estado) + opt('Listo', r.estado)
             + '</select><div class="saving" id="sv_' + r.id + '">guardado ✓</div>'
-            + '<div><button class="del-btn" onclick="eliminarPaciente(\'' + r.id + '\')">🗑 Eliminar</button></div>'
+            + '<div><button class="del-btn" onclick="abrirAnular(\'' + r.id + '\')">⊘ Anular</button></div>'
                    + '</div></div>'
           + refraccionHtml
           + (r.examenes.length
@@ -739,18 +790,84 @@
       .actualizarSiga(id, val);
   }
 
-  /* ===== eliminar paciente ===== */
-  function eliminarPaciente(id){
-    var p = PAC[id];
-    var nombre = p ? (p.nombre || 'este paciente') : 'este paciente';
-    if(!confirm('¿Eliminar a ' + nombre + '?\n\nSe borrará del Tablero, del Sheet Y sus formatos de especialistas en Drive (van a la papelera). Esta acción no se puede deshacer.')) return;
-    var card = document.getElementById('card_'+id);
-    if(card){ card.style.opacity = '0.4'; }
-    google.script.run
-      .withSuccessHandler(function(){ cargar(); })
-      .withFailureHandler(function(e){ if(card){card.style.opacity='1';} alert('Error al eliminar: ' + (e&&e.message?e.message:e)); })
-      .eliminarPaciente(id);
+  /* ===== anular paciente (reemplaza "Eliminar") ===== */
+  var ANUL = {};            // { id: {por, fecha, motivo} }
+  var verAnulados = false;
+  var anulId = null, anulOpcionesListas = false;
+
+  function toggleVerAnulados(){ verAnulados = !verAnulados; cargar(); }
+
+  function tarjetaAnulada_(r, a){
+    var nom = r.nombre || ((r.nombres||'') + ' ' + (r.apellidos||''));
+    return '<div class="card anulada" id="card_' + r.id + '">'
+      + '<div><b>' + esc(nom) + '</b> · ' + esc(r.cc || '') + ' · ' + esc(r.tipo || '') + '</div>'
+      + '<div class="anul-banda">⊘ <b>Anulado</b> por ' + esc(a.por) + ' el ' + esc(a.fecha) + '<br>Motivo: ' + esc(a.motivo) + '</div>'
+      + '</div>';
   }
+
+  function abrirAnular(id){
+    anulId = id;
+    var p = PAC[id] || {};
+    var nom = p.nombre || ((p.nombres||'') + ' ' + (p.apellidos||''));
+    document.getElementById('anulQuien').textContent = (nom.trim() || 'Paciente') + (p.cc ? ' · ' + p.cc : '');
+    document.getElementById('anulMotivo').value = '';
+    document.getElementById('anulDetalle').value = '';
+    document.getElementById('anulPin').value = '';
+    document.getElementById('anulErr').style.display = 'none';
+    document.getElementById('anulOk').disabled = false;
+    anulMotivoCambio();
+    document.getElementById('anulFondo').classList.add('ver');
+    if (!anulOpcionesListas){
+      google.script.run.withSuccessHandler(function(o){
+        var u = document.getElementById('anulUsuario'), m = document.getElementById('anulMotivo');
+        (o.usuarios||[]).forEach(function(x){ var op=document.createElement('option'); op.value=op.textContent=x; u.appendChild(op); });
+        (o.motivos||[]).forEach(function(x){ var op=document.createElement('option'); op.value=op.textContent=x; m.appendChild(op); });
+        anulOpcionesListas = true;
+      }).getOpcionesAnulacion();
+    }
+    setTimeout(function(){ document.getElementById('anulUsuario').focus(); }, 50);
+  }
+
+  function anulMotivoCambio(){
+    var otro = document.getElementById('anulMotivo').value === 'Otro';
+    document.getElementById('anulDetalleLbl').textContent = otro ? 'Detalle (obligatorio)' : 'Detalle (opcional)';
+  }
+
+  function cerrarAnular(){
+    document.getElementById('anulFondo').classList.remove('ver');
+    document.getElementById('anulPin').value = '';
+    anulId = null;
+  }
+
+  function anulError_(t){ var e = document.getElementById('anulErr'); e.textContent = t; e.style.display = 'block'; }
+
+  function confirmarAnular(){
+    var usuario = document.getElementById('anulUsuario').value;
+    var motivo = document.getElementById('anulMotivo').value;
+    var detalle = document.getElementById('anulDetalle').value.trim();
+    var pin = document.getElementById('anulPin').value.trim();
+    if (!usuario) return anulError_('Elige quién anula.');
+    if (!motivo) return anulError_('Elige el motivo.');
+    if (motivo === 'Otro' && detalle.length < 5) return anulError_('Escribe el detalle del motivo.');
+    if (!/^\d{4,6}$/.test(pin)) return anulError_('Escribe tu PIN (4 a 6 números).');
+    var btn = document.getElementById('anulOk'); btn.disabled = true;
+    document.getElementById('anulErr').style.display = 'none';
+    var id = anulId;
+    google.script.run
+      .withSuccessHandler(function(res){
+        btn.disabled = false;
+        if (res && res.ok){ cerrarAnular(); cargar(); }
+        else { document.getElementById('anulPin').value = ''; anulError_((res && res.error) || 'No se pudo anular.'); }
+      })
+      .withFailureHandler(function(e){ btn.disabled = false; anulError_('Error: ' + (e && e.message ? e.message : e)); })
+      .anularPaciente(id, usuario, pin, motivo, detalle);
+  }
+
+  document.addEventListener('keydown', function(e){
+    if (!document.getElementById('anulFondo').classList.contains('ver')) return;
+    if (e.key === 'Escape') cerrarAnular();
+    if (e.key === 'Enter' && e.target && e.target.id === 'anulPin') confirmarAnular();
+  });
 
   /* ================= INIT ================= */
   /* Cargamos primero los cobros del día, luego los cargos, luego los pacientes.

@@ -85,6 +85,25 @@ Cambios:
 - La hoja Caja guarda la moneda en la columna 10. Los cobros anteriores, sin moneda, se cuentan como pesos.
 - El cierre de caja muestra los pesos igual que antes y los dólares en una tarjeta aparte. Nunca se suman entre sí.
 
+## Paso 5c. Anular con PIN en vez de Eliminar (10 min)
+
+Hágalo junto con el Paso 5b (el `Tablero.html` nuevo ya trae el botón **⊘ Anular**).
+
+1. En el proyecto principal cree un archivo nuevo `Anulacion.gs` y pegue `apps-script/proyecto-principal/Anulacion.gs`.
+2. En `Código.gs` **borre la función `eliminarPaciente`** completa, para que nadie pueda borrar pacientes.
+3. **PIN de cada recepcionista.** Lo ideal es que cada una escriba el suyo, sin que nadie más lo vea:
+   - **Configuración del proyecto ▸ Propiedades de script**, agregar `PIN_NUEVO_RECEPCION_1` y `PIN_NUEVO_RECEPCION_2`, cada uno de 4 a 6 números.
+   - En el editor, ejecutar ▶ `aplicarPinesNuevos`. Cifra los PIN y **borra** las propiedades `PIN_NUEVO_…`, así no quedan a la vista.
+4. Ejecute ▶ `probarAnulacion`. El registro debe decir "PIN configurado" para las dos. Esto también crea en Registros las columnas `Anulado`, `AnuladoPor`, `FechaAnulacion` y `MotivoAnulacion`, y la hoja **Bitácora de anulaciones** (protegida).
+5. Publique una **nueva versión** en Gestionar implementaciones.
+
+**Prueba:** haga un registro de prueba, ábralo en el Tablero ▸ **⊘ Anular** ▸ elija usuario, motivo "Registro de prueba" y PIN. Debe desaparecer de la lista, verse con **Ver anulados** y quedar una fila en la Bitácora.
+
+**Después:**
+- Cambiar un PIN: repita el punto 3.
+- Si una recepcionista se equivoca 5 veces, queda bloqueada 15 minutos. Para desbloquearla antes, ejecute ▶ `quitarBloqueosPin`.
+- Los formatos en Drive de un paciente anulado **no se borran**.
+
 ## Paso 6. Verificar (5 min)
 
 - En una **ventana de incógnito** abra la URL del proyecto principal con `?vista=buscarpdf`. Debe pedir iniciar sesión en Google y **no** mostrar el buscador.
@@ -106,6 +125,5 @@ Cambie `PERMITIR_GET_LEGADO` a `NO` en el proyecto público (para entonces ning�
 ## Pendiente, no incluido en esta fase
 
 - **Certificado médico laboral:** por decisión de la IPS se dejó igual. Riesgo documentado: sale con hallazgos normales fijos y la firma de la médica laboral sin revisión médica. Recomendación: que el médico registre el concepto antes del envío.
-- **Botón "Eliminar" del Tablero:** sigue borrando la fila y los formatos. Lo recomendado es cambiarlo por "Anular" con motivo.
-- **Bitácora con usuario y PIN por empleado:** siguiente fase.
+- **Bitácora de todos los cambios (no solo anulaciones) con PIN al iniciar turno:** siguiente fase, si se necesita.
 - **Historia clínica de respaldo con notas firmadas que no se pueden modificar:** siguiente fase.

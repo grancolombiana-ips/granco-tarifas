@@ -241,7 +241,7 @@ function anulHojaBitacora_() {
 }
 
 function anulNorm_(s) {
-  return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
 }
 

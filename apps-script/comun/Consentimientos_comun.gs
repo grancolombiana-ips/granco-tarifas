@@ -64,7 +64,9 @@ var CONSENT_CONFIRMA_PROF = 'Confirmo que expliqué personalmente al usuario el 
 
 /** Qué consentimientos aplican según el texto de la columna Examenes. */
 function consentFormatosPara_(examenes) {
-  var t = String(examenes || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  // Quita las tildes (marcas U+0300 a U+036F que deja normalize('NFD')).
+  var tildes = new RegExp('[' + String.fromCharCode(0x300) + '-' + String.fromCharCode(0x36f) + ']', 'g');
+  var t = String(examenes || '').normalize('NFD').replace(tildes, '').toLowerCase();
   var out = [];
   if (/cuadro|hemat|orina|glicemia|glucosa|glicosuria|perfil|lipid|creatinina|colesterol|triglic|laborat|sangre|hemoglob/.test(t)) {
     out.push('GCI-FOR-CIN-001');

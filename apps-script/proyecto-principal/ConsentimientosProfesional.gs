@@ -313,7 +313,7 @@ function cprofObjReg_(r, cols) {
   };
 }
 
-/** Mapa de columnas de Registros por nombre. Crea al final las de `crear` si faltan. */
+/** Mapa de columnas de Registros por nombre. Crea al final las de 'crear' si faltan. */
 function cprofColumnas_(sh, crear) {
   var lastCol = sh.getLastColumn();
   var enc = sh.getRange(1, 1, 1, lastCol).getDisplayValues()[0];

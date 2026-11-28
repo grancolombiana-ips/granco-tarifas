@@ -6,7 +6,7 @@
 // IMPORTANTE: cada vez que publiques cambios en el sitio, sube este archivo
 // también y sube en 1 el número de CACHE_VERSION de abajo. Eso obliga a
 // todos los navegadores a limpiar su copia vieja de inmediato.
-const CACHE_VERSION = 6; // <-- sube este número en cada despliegue importante
+const CACHE_VERSION = 7; // <-- sube este número en cada despliegue importante
 const CACHE = 'granco-tarifas-v' + CACHE_VERSION;
 const APP_SHELL = ['/', '/manifest.json'];
 

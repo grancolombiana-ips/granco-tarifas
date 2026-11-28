@@ -25,6 +25,8 @@ app.use((req, res, next) => {
   next();
 });
 
+// Las firmas (imagen PNG) pesan más que un registro normal: solo esta ruta acepta hasta 400 kB.
+app.use('/api/consentimiento', express.json({ limit: '400kb' }));
 app.use(express.json({ limit: '32kb' }));
 
 // Límite sencillo de solicitudes por IP (evita llenar la hoja con basura).
@@ -62,22 +64,59 @@ app.post('/api/registro', limitar(8, 10 * 60 * 1000), async (req, res) => {
     if (v === undefined || v === null) continue;
     datos[campo] = typeof v === 'boolean' ? v : String(v).slice(0, 1000);
   }
+  return reenviar(datos, res);
+});
+
+// Envía los datos al proyecto "Registro público" y devuelve su respuesta.
+async function reenviar(datos, res) {
+  if (!REGISTRO_URL || !REGISTRO_TOKEN) {
+    return res.status(503).json({ ok: false, error: 'servidor_no_configurado' });
+  }
   try {
     const r = await fetch(REGISTRO_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(datos),
+      body: JSON.stringify(Object.assign({ token: REGISTRO_TOKEN }, datos)),
       redirect: 'follow',
-      signal: AbortSignal.timeout(25000)
+      signal: AbortSignal.timeout(40000)
     });
     const texto = await r.text();
     let respuesta;
     try { respuesta = JSON.parse(texto); } catch (e) { respuesta = { ok: false, error: 'respuesta_invalida' }; }
     return res.status(respuesta.ok ? 200 : 422).json(respuesta);
   } catch (err) {
-    console.error('Error enviando registro:', err.message);
+    console.error('Error enviando a la hoja:', err.message);
     return res.status(502).json({ ok: false, error: 'sin_conexion_hoja' });
   }
+}
+
+const texto = (v, max) => (v === undefined || v === null) ? '' : String(v).slice(0, max);
+
+// Firma del consentimiento informado por el paciente (desde su celular, después de registrarse).
+app.post('/api/consentimiento', limitar(12, 10 * 60 * 1000), (req, res) => {
+  const b = req.body || {};
+  const firma = texto(b.firma, 400000);
+  if (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(firma)) {
+    return res.status(422).json({ ok: false, error: 'firma_invalida' });
+  }
+  return reenviar({
+    app: 'consentimiento',
+    idRegistro: texto(b.idRegistro, 40), cc: texto(b.cc, 20), formato: texto(b.formato, 30),
+    decision: texto(b.decision, 20), motivo: texto(b.motivo, 120), medicamentos: texto(b.medicamentos, 400),
+    firma, ip: texto(req.ip, 60), dispositivo: texto(req.get('user-agent'), 200)
+  }, res);
+});
+
+// Encuesta de satisfacción (enlace que llega en el correo de cierre).
+app.post('/api/encuesta', limitar(6, 10 * 60 * 1000), (req, res) => {
+  const b = req.body || {};
+  return reenviar({
+    app: 'encuesta', id: texto(b.id, 40), t: texto(b.t, 40),
+    experiencia: texto(b.experiencia, 30), recomendaria: texto(b.recomendaria, 30),
+    tiempo: texto(b.tiempo, 2), trato: texto(b.trato, 2), claridad: texto(b.claridad, 20),
+    instalaciones: texto(b.instalaciones, 2), tipoComentario: texto(b.tipoComentario, 30),
+    comentario: texto(b.comentario, 1500)
+  }, res);
 });
 
 app.post('/api/acceso', limitar(10, 15 * 60 * 1000), (req, res) => {
@@ -96,6 +135,10 @@ app.get('/empleados', (req, res) => {
 
 app.get('/privacidad', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'privacidad.html'));
+});
+
+app.get('/encuesta', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'encuesta.html'));
 });
 
 app.get('*', (req, res) => {

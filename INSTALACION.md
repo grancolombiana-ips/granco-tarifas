@@ -121,3 +121,51 @@ Cambie `PERMITIR_GET_LEGADO` a `NO` en el proyecto público (para entonces ning�
 - **Certificado médico laboral:** por decisión de la IPS se dejó igual. Riesgo documentado: sale con hallazgos normales fijos y la firma de la médica laboral sin revisión médica. Recomendación: que el médico registre el concepto antes del envío.
 - **Bitácora de todos los cambios (no solo anulaciones):** siguiente fase, si se necesita.
 - **Historia clínica de respaldo con notas firmadas que no se pueden modificar:** siguiente fase.
+
+---
+
+## Fase 2 · Consentimientos informados (toma de muestras y toxicología) + correo de cierre con encuesta
+
+**Qué hace**
+
+1. El paciente se registra en la app y ve **sus exámenes**. Si tiene laboratorios o toxicología, puede leer y **firmar con el dedo** el consentimiento (GCI-FOR-CIN-001 y/o GCI-FOR-TOX-001) o dejarlo para la sede. Si es menor, firma el acudiente.
+2. En la sede, el profesional abre **Consentimientos** (`?vista=consentimientos&clave=<CLAVE_TABLERO>`), le explica el procedimiento y resuelve sus dudas, elige su nombre, marca la confirmación y firma. Se genera el **PDF final con las dos firmas** y su huella SHA-256. Si el paciente no firmó en el celular, se firma todo ahí mismo (pestaña «Sin firmar»).
+3. A las **3:00 p. m.** cada paciente atendido ese día recibe **un solo correo** con sus exámenes, sus consentimientos en PDF y el enlace a la **encuesta de satisfacción** (6 preguntas + comentario). Si califica la atención como mala o muy mala, o deja una queja, llega un aviso de PQRS.
+
+Psicología y psiquiatría siguen en MedSystem.
+
+**Dónde queda todo**: en Drive, la carpeta `Consentimientos informados/AAAA-MM` (PDF y firmas). En el libro de Registros, las hojas `Consentimientos`, `Profesionales consentimiento` y `Encuesta satisfacción`, y las columnas nuevas `TokenEncuesta` y `CorreoCierre`.
+
+### Paso 1 · Proyecto «Registro público»
+1. Crea el archivo `Consentimientos_comun.gs` y pega `apps-script/comun/Consentimientos_comun.gs`.
+2. Crea `ConsentimientosPublico.gs` y pega `apps-script/registro-publico/ConsentimientosPublico.gs`.
+3. Reemplaza `RegistroPublico.gs`. Cambian dos cosas: `doPost` atiende `consentimiento` y `encuesta`, y hay columnas nuevas.
+4. Opcional: en Propiedades del script, agrega `PQRS_CORREO` con el correo que recibe las quejas. Si no lo pones, se usa el correo del dueño del proyecto.
+5. Ejecuta `probarConsentimientos` y **acepta los permisos nuevos de Drive**.
+6. Implementar ▸ Gestionar implementaciones ▸ editar la implementación actual ▸ **Nueva versión**. La URL no cambia.
+
+### Paso 2 · Proyecto principal
+1. Crea `Consentimientos_comun.gs` con **el mismo contenido** del paso 1.
+2. Crea `ConsentimientosProfesional.gs` y pega `apps-script/proyecto-principal/ConsentimientosProfesional.gs`.
+3. Crea el archivo HTML `consentimientos` y pega `apps-script/proyecto-principal/consentimientos.html`.
+4. En `doGet` de `Código.gs`, después de la línea de `caja`, agrega:
+   ```js
+   if (vista === 'consentimientos' && p.clave && p.clave === CLAVE_TABLERO) {
+     return pagina_('consentimientos', 'Consentimientos');
+   }
+   ```
+5. Ejecuta `probarCorreoCierre`. **No envía nada**: crea las hojas y muestra quiénes recibirían correo hoy. Acepta los permisos.
+6. En la hoja **Profesionales consentimiento**, escribe las personas que toman muestras con estos datos: Nombre, Profesión, Registro y Activo = `Si`. Formatos se deja vacío para todos los formatos, o se escribe `GCI-FOR-TOX-001` para limitar a esa persona.
+7. Ejecuta **una vez** `instalarDisparadorCorreoCierre`.
+8. Implementar ▸ editar las implementaciones en uso ▸ **Nueva versión**.
+9. Guarda en los computadores de laboratorio y toma de muestras el marcador: `<URL /exec>?vista=consentimientos&clave=<CLAVE_TABLERO>`.
+
+### Paso 3 · App (Railway)
+Al hacer *merge* del PR, Railway publica la app sola. No hay variables nuevas.
+
+### Si cambia un texto del consentimiento
+1. Edita `apps-script/comun/Consentimientos_comun.gs` y sube `CONSENT_VERSION`.
+2. Corre `node scripts/generar-textos-consentimiento.js`, que actualiza el texto que ve el paciente en la app.
+3. Pega el archivo en los dos proyectos.
+
+**Límite de correo**: Gmail gratuito permite unos 100 correos al día. Si se agota, a los que falten no les llega el correo de ese día (queda registrado en el registro de ejecución).

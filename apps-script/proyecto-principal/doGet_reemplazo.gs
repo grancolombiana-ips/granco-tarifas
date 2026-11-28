@@ -34,6 +34,9 @@ function doGet(e) {
   // Mismo orden de prioridad que la versión anterior.
   if (vista === 'buscarpdf') return pagina_('BuscarPDFsUI', 'Buscar documentos por cédula');
   if (vista === 'caja') return pagina_('CajaVista', 'Caja del día');
+  if (vista === 'consentimientos' && p.clave && p.clave === CLAVE_TABLERO) {
+    return pagina_('consentimientos', 'Consentimientos');
+  }
   if ((p.clave && p.clave === CLAVE_TABLERO) || p.tablero === CLAVE_TABLERO) {
     return pagina_('Tablero', 'Recepción');
   }

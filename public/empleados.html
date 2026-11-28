@@ -154,7 +154,7 @@
 </div>
 
 <script>
-const ADMIN_KEY  = '7087';
+// La clave se valida en el servidor (/api/acceso); ya no está escrita en la página.
 const WA_NUMBER  = '573012271729';
 
 const instituciones = [
@@ -192,9 +192,17 @@ function openWA(msg) {
   window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text), '_blank');
 }
 
-function checkPassword() {
+async function claveValida(val) {
+  try {
+    const r = await fetch('/api/acceso', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clave: val }) });
+    const res = await r.json();
+    return !!(res && res.ok);
+  } catch (e) { return false; }
+}
+
+async function checkPassword() {
   const val = document.getElementById('pwdInput').value.trim();
-  if (val === ADMIN_KEY) {
+  if (await claveValida(val)) {
     document.getElementById('screenPassword').style.display = 'none';
     document.getElementById('screenWizard').style.display = 'block';
     renderInst();

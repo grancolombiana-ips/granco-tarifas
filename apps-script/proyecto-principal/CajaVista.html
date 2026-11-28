@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caja del día — Grancolombiana IPS</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#f1f5f9;--card:#fff;--ink:#0f172a;--muted:#64748b;--line:#e2e8f0;
+    --ef:#16a34a;--tr:#2563eb;--da:#9333ea;--to:#0f172a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1100px;margin:0 auto;padding:16px}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+  h1{font-size:20px;margin:0}
+  .sub{color:var(--muted);font-size:13px}
+  .controls{display:flex;gap:8px;align-items:center}
+  input[type=date]{padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+  button{padding:8px 14px;border:0;border-radius:10px;background:var(--ink);color:#fff;font-size:14px;cursor:pointer}
+  button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;position:relative;overflow:hidden}
+  .kpi .lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .kpi .val{font-size:22px;font-weight:700;margin-top:6px}
+  .kpi .bar{position:absolute;left:0;top:0;bottom:0;width:4px}
+  .kpi.ef .bar{background:var(--ef)}.kpi.tr .bar{background:var(--tr)}
+  .kpi.da .bar{background:var(--da)}.kpi.to .bar{background:var(--to)}
+  .kpi .mini{font-size:11px;color:var(--muted);margin-top:4px}
+  .grid{display:grid;grid-template-columns:320px 1fr;gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card h2{font-size:14px;margin:0 0 12px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  th{color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+  .tag.E{background:#dcfce7;color:#166534}.tag.T{background:#dbeafe;color:#1e40af}
+  .tag.DB{background:#f3e8ff;color:#6b21a8}.tag.DC{background:#fce7f3;color:#9d174d}
+  .empty{color:var(--muted);text-align:center;padding:24px}
+  .usd-row{display:none;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:14px;padding:14px;margin-bottom:16px;align-items:center;gap:18px;flex-wrap:wrap}
+  .usd-row.on{display:flex}
+  .usd-row .t{font-size:12px;color:#047857;text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+  .usd-row .v{font-size:22px;font-weight:700;color:#047857}
+  .usd-row .d{font-size:12px;color:#065f46}
+  .mon{display:inline-block;background:#047857;color:#fff;border-radius:6px;padding:0 5px;font-size:10px;font-weight:700;margin-left:4px}
+  @media(max-width:760px){.kpis{grid-template-columns:repeat(2,1fr)}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Caja del día</h1>
+      <div class="sub" id="sub">Cargando…</div>
+    </div>
+    <div class="controls">
+      <input type="date" id="fecha">
+      <button class="ghost" id="hoy">Hoy</button>
+      <button id="refrescar">Actualizar</button>
+    </div>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi ef"><span class="bar"></span><div class="lbl">Efectivo</div><div class="val" id="kE">$0</div></div>
+    <div class="kpi tr"><span class="bar"></span><div class="lbl">Transferencia</div><div class="val" id="kT">$0</div></div>
+    <div class="kpi da"><span class="bar"></span><div class="lbl">Datáfono</div><div class="val" id="kD">$0</div><div class="mini" id="kDsub">DB $0 · DC $0</div></div>
+    <div class="kpi to"><span class="bar"></span><div class="lbl">Total pesos</div><div class="val" id="kTot">$0</div><div class="mini" id="kCount">0 movimientos</div></div>
+  </div>
+
+  <div class="usd-row" id="usdRow">
+    <div><div class="t">💵 Pagos en dólares</div><div class="v" id="kUSD">US$ 0</div></div>
+    <div class="d" id="kUSDdet"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Distribución</h2>
+      <canvas id="donut" height="220"></canvas>
+    </div>
+    <div class="card">
+      <h2>Movimientos</h2>
+      <div style="overflow:auto;max-height:420px">
+        <table>
+          <thead><tr><th>Hora</th><th>Concepto</th><th>Paciente</th><th>CC</th><th>SIGA</th><th>Forma</th><th class="num">Valor</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var fmt = new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0});
+var fmtUSD = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
+var chart = null;
+
+function hoyLocal(){
+  var d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function esc(s){return String(s||'').replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+function etiqueta(f){return {E:'Efectivo',T:'Transf.',DB:'Datáf. DB',DC:'Datáf. DC'}[f]||f;}
+
+function cargar(){
+  var f = document.getElementById('fecha').value || hoyLocal();
+  document.getElementById('sub').textContent = 'Consultando…';
+  google.script.run
+    .withSuccessHandler(pintar)
+    .withFailureHandler(function(err){
+      document.getElementById('sub').textContent = 'Error: ' + (err && err.message ? err.message : err);
+    })
+    .getResumenCaja(f);
+}
+
+function pintar(json){
+  var r = (typeof json === 'string') ? JSON.parse(json) : json;
+  var da = (r.DB||0) + (r.DC||0);
+  document.getElementById('kE').textContent = fmt.format(r.E||0);
+  document.getElementById('kT').textContent = fmt.format(r.T||0);
+  document.getElementById('kD').textContent = fmt.format(da);
+  document.getElementById('kDsub').textContent = 'DB '+fmt.format(r.DB||0)+' · DC '+fmt.format(r.DC||0);
+  document.getElementById('kTot').textContent = fmt.format(r.total||0);
+  var u = r.usd || {total:0,count:0};
+  var nCop = (r.count||0) - (u.count||0);
+  document.getElementById('kCount').textContent = nCop+' movimiento'+((nCop===1)?'':'s');
+  document.getElementById('usdRow').classList.toggle('on', !!u.total);
+  document.getElementById('kUSD').textContent = fmtUSD.format(u.total||0);
+  document.getElementById('kUSDdet').textContent = ['E','T','DB','DC'].filter(function(k){return u[k];})
+    .map(function(k){return etiqueta(k)+' '+fmtUSD.format(u[k]);}).join(' · ') + (u.count ? ' · '+u.count+' movimiento'+(u.count===1?'':'s') : '');
+  document.getElementById('sub').textContent = 'Fecha ' + r.fecha + ' · actualizado ' +
+    new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'});
+
+  var tb = document.getElementById('tbody');
+  tb.innerHTML = '';
+  if(!r.entries || !r.entries.length){
+    tb.innerHTML = '<tr><td colspan="7" class="empty">Sin movimientos este día</td></tr>';
+  } else {
+    r.entries.forEach(function(e){
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td>'+esc(e.hora)+'</td>'+
+        '<td>'+esc(e.concepto)+'</td>'+
+        '<td>'+esc(e.paciente)+'</td>'+
+        '<td>'+esc(e.cc)+'</td>'+
+        '<td>'+esc(e.siga)+'</td>'+
+        '<td><span class="tag '+esc(e.forma)+'">'+etiqueta(e.forma)+'</span></td>'+
+        '<td class="num">'+(e.moneda==='USD' ? fmtUSD.format(e.valor)+'<span class="mon">USD</span>' : fmt.format(e.valor))+'</td>';
+      tb.appendChild(tr);
+    });
+  }
+  dibujar(r.E||0, r.T||0, r.DB||0, r.DC||0);
+}
+
+function dibujar(e,t,db,dc){
+  var data = {
+    labels:['Efectivo','Transferencia','Datáfono débito','Datáfono crédito'],
+    datasets:[{data:[e,t,db,dc],backgroundColor:['#16a34a','#2563eb','#9333ea','#db2777'],borderWidth:0}]
+  };
+  if(chart){ chart.data = data; chart.update(); return; }
+  chart = new Chart(document.getElementById('donut'),{
+    type:'doughnut',
+    data:data,
+    options:{
+      cutout:'62%',
+      plugins:{
+        legend:{position:'bottom',labels:{boxWidth:12,font:{size:12}}},
+        tooltip:{callbacks:{label:function(c){return c.label+': '+fmt.format(c.parsed);}}}
+      }
+    }
+  });
+}
+
+document.getElementById('fecha').value = hoyLocal();
+document.getElementById('refrescar').onclick = cargar;
+document.getElementById('hoy').onclick = function(){ document.getElementById('fecha').value = hoyLocal(); cargar(); };
+document.getElementById('fecha').onchange = cargar;
+cargar();
+setInterval(function(){
+  if(document.getElementById('fecha').value === hoyLocal()) cargar();
+}, 60000);
+</script>
+</body>
+</html>

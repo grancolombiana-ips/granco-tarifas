@@ -85,6 +85,19 @@ Cambios:
 - La hoja Caja guarda la moneda en la columna 10. Los cobros anteriores, sin moneda, se cuentan como pesos.
 - El cierre de caja muestra los pesos igual que antes y los dólares en una tarjeta aparte. Nunca se suman entre sí.
 
+## Paso 5c. Anular en vez de Eliminar (5 min)
+
+Hágalo junto con el Paso 5b (el `Tablero.html` nuevo ya trae el botón **⊘ Anular**).
+
+1. En el proyecto principal cree un archivo nuevo `Anulacion.gs` y pegue `apps-script/proyecto-principal/Anulacion.gs`.
+2. En `Código.gs` **borre la función `eliminarPaciente`** completa, para que nadie pueda borrar pacientes.
+3. Ejecute ▶ `probarAnulacion`. Esto crea en Registros las columnas `Anulado`, `AnuladoPor`, `FechaAnulacion` y `MotivoAnulacion`, y la hoja **Bitácora de anulaciones** (protegida).
+4. Publique una **nueva versión** en Gestionar implementaciones.
+
+**Prueba:** haga un registro de prueba, ábralo en el Tablero ▸ **⊘ Anular** ▸ elija quién anula (Recepción 1 o 2) y el motivo "Registro de prueba". Debe desaparecer de la lista, verse con **Ver anulados** y quedar una fila en la Bitácora.
+
+Los formatos en Drive de un paciente anulado **no se borran**.
+
 ## Paso 6. Verificar (5 min)
 
 - En una **ventana de incógnito** abra la URL del proyecto principal con `?vista=buscarpdf`. Debe pedir iniciar sesión en Google y **no** mostrar el buscador.
@@ -106,6 +119,5 @@ Cambie `PERMITIR_GET_LEGADO` a `NO` en el proyecto público (para entonces ning�
 ## Pendiente, no incluido en esta fase
 
 - **Certificado médico laboral:** por decisión de la IPS se dejó igual. Riesgo documentado: sale con hallazgos normales fijos y la firma de la médica laboral sin revisión médica. Recomendación: que el médico registre el concepto antes del envío.
-- **Botón "Eliminar" del Tablero:** sigue borrando la fila y los formatos. Lo recomendado es cambiarlo por "Anular" con motivo.
-- **Bitácora con usuario y PIN por empleado:** siguiente fase.
+- **Bitácora de todos los cambios (no solo anulaciones):** siguiente fase, si se necesita.
 - **Historia clínica de respaldo con notas firmadas que no se pueden modificar:** siguiente fase.

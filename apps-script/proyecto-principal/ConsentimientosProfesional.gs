@@ -169,7 +169,7 @@ function enviarCorreosCierre() {
       if (String(g('Anulado')).toLowerCase() === 'si') continue;
       var correo = String(g('Correo') || '').trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(correo)) { omitidos++; continue; }
-      if (MailApp.getRemainingDailyQuota() < 3) { Logger.log('Cuota de correo agotada; quedan pendientes para mañana.'); break; }
+      if (MailApp.getRemainingDailyQuota() < 3) { Logger.log('Cuota de correo agotada: los pacientes que faltan quedan sin correo de cierre hoy.'); break; }
 
       var id = String(g('ID'));
       var token = Utilities.getUuid().replace(/-/g, '').slice(0, 20);

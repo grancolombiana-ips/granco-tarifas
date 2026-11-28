@@ -950,9 +950,9 @@ function renderAdicionales(flujo){
        <span class="adic-txt"><b>${titulo}</b><small>${detalle}</small></span>
      </label>`;
   box.innerHTML = `<div class="adic-box"><div class="adic-tit">Exámenes adicionales</div>
-    <div class="adic-sub">Marca si también te vas a realizar alguno de estos exámenes.</div>
-    ${item('tox','🧬','Toxicología','+' + fmt(valorToxicologia(flujo)), ADIC[flujo].tox, false)}
-    ${item('psico','🧩','Pruebas psicotécnicas', oblig ? 'Obligatorias en tu caso · ya incluidas en la tarifa' : '+' + fmt(TARIFAS_PV.psicotecnicas) + ' · validez de 1 año', oblig || ADIC[flujo].psico, oblig)}
+    <div class="adic-sub">Marca solo si necesitas alguno de estos servicios.</div>
+    ${item('tox','🧬','Toxicología','Solo en caso de que tu escuela te solicite toxicología · +' + fmt(valorToxicologia(flujo)), ADIC[flujo].tox, false)}
+    ${item('psico','🧩','Pruebas psicotécnicas', oblig ? 'Obligatorias en tu caso · ya incluidas en la tarifa' : 'Marca esta casilla solo si las pruebas de tu escuela están vencidas · +' + fmt(TARIFAS_PV.psicotecnicas) + ' · validez de 1 año', oblig || ADIC[flujo].psico, oblig)}
   </div>`;
 }
 function toggleAdicional(flujo, clave, valor){

@@ -155,7 +155,7 @@ Psicología y psiquiatría siguen en MedSystem.
    }
    ```
 5. Ejecuta `probarCorreoCierre`. **No envía nada**: crea las hojas y muestra quiénes recibirían correo hoy. Acepta los permisos.
-6. En la hoja **Profesionales consentimiento**, escribe las personas que toman muestras con estos datos: Nombre, Profesión, Registro y Activo = `Si`. Formatos se deja vacío para todos los formatos, o se escribe `GCI-FOR-TOX-001` para limitar a esa persona.
+6. La hoja **Profesionales consentimiento** se crea con **Karen Gabriela Ronderos · Bacterióloga · Reg. 1000688312** para los dos consentimientos, y su nombre aparece ya seleccionado al firmar. Si más adelante otra persona toma muestras, se agrega una fila (Activo = `Si`).
 7. Ejecuta **una vez** `instalarDisparadorCorreoCierre`.
 8. Implementar ▸ editar las implementaciones en uso ▸ **Nueva versión**.
 9. Guarda en los computadores de laboratorio y toma de muestras el marcador: `<URL /exec>?vista=consentimientos&clave=<CLAVE_TABLERO>`.

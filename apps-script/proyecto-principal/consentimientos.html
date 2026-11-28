@@ -132,8 +132,9 @@ function textoHtml(f) {
 
 function selectorProf(f) {
   var ops = D.profesionales.filter(function (p) { return !p.formatos || p.formatos.indexOf(f) >= 0; });
-  return '<label class="lbl">Profesional que informa</label><select id="prof"><option value="">— Seleccione su nombre —</option>' +
-    ops.map(function (p) { return '<option>' + esc(p.nombre) + '</option>'; }).join('') + '</select>' +
+  // Si hay una sola profesional habilitada, queda seleccionada.
+  return '<label class="lbl">Profesional que informa</label><select id="prof">' + (ops.length === 1 ? '' : '<option value="">— Seleccione su nombre —</option>') +
+    ops.map(function (p) { return '<option value="' + esc(p.nombre) + '">' + esc(p.nombre) + (p.profesion ? ' · ' + esc(p.profesion) : '') + (p.registro ? ' · Reg. ' + esc(p.registro) : '') + '</option>'; }).join('') + '</select>' +
     '<label class="ch"><input type="checkbox" id="expl"> <span>' + esc(D.confirmaProf) + '</span></label>' +
     '<label class="lbl">Firma del profesional</label>' + lienzo('fProf');
 }

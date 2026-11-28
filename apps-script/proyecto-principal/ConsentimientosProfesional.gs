@@ -13,7 +13,8 @@
  *     paciente atendido hoy UN correo con sus exámenes, sus consentimientos
  *     en PDF y el enlace a la encuesta de satisfacción.
  *
- *  Profesionales: hoja "Profesionales consentimiento"
+ *  Profesionales: hoja "Profesionales consentimiento" (se crea con la bacterióloga
+ *  Karen Gabriela Ronderos, Reg. 1000688312, para los dos formatos)
  *     Nombre | Profesión | Registro | Formatos (vacío = todos) | Activo (Si/No)
  ***********************************************************************/
 
@@ -21,6 +22,9 @@ var CPROF_TZ = 'America/Bogota';
 var CPROF_HOJA_PROF = 'Profesionales consentimiento';
 var CPROF_URL_ENCUESTA = 'https://granco-tarifas-production.up.railway.app/encuesta';
 var CPROF_REMITENTE = 'Servicios Grancolombiana IPS';
+// Profesional que informa y firma los dos consentimientos (toma de muestras y toxicología).
+// Para agregar otra persona, se agrega una fila en la hoja "Profesionales consentimiento".
+var CPROF_PROFESIONAL_BASE = { nombre: 'Karen Gabriela Ronderos', profesion: 'Bacterióloga', registro: '1000688312' };
 
 /* ===================== PÁGINA DEL PROFESIONAL ===================== */
 
@@ -364,7 +368,9 @@ function cprofProfesionales_() {
     sh = ss.insertSheet(CPROF_HOJA_PROF);
     sh.getRange(1, 1, 1, 5).setValues([['Nombre', 'Profesión', 'Registro', 'Formatos', 'Activo']])
       .setFontWeight('bold').setBackground('#10295c').setFontColor('#ffffff');
-    sh.getRange(2, 1, 1, 5).setValues([['(Escriba aquí el nombre)', 'Bacteriólogo(a) / Auxiliar de laboratorio / Médico(a)', 'N.º de registro o tarjeta profesional', 'GCI-FOR-CIN-001, GCI-FOR-TOX-001', 'No']]);
+    sh.getRange(2, 1, 1, 5).setValues([[CPROF_PROFESIONAL_BASE.nombre, CPROF_PROFESIONAL_BASE.profesion,
+      CPROF_PROFESIONAL_BASE.registro, 'GCI-FOR-CIN-001, GCI-FOR-TOX-001', 'Si']]);
+    sh.getRange(2, 3).setNumberFormat('@').setValue(CPROF_PROFESIONAL_BASE.registro);
     sh.setFrozenRows(1);
     sh.setColumnWidths(1, 5, 220);
   }

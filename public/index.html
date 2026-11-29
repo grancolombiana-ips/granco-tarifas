@@ -578,13 +578,17 @@ function getExamsPV(lic, e, tox) {
 /* ===== TARIFAS DE RENOVACIÓN 2026 (por edad y licencia) ===== */
 function _tabla(rangos){ const o={}; rangos.forEach(r=>{ for(let e=r[0]; e<=r[1]; e++) o[e]=r[2]; }); return o; }
 const TARIFAS_RV = {
-  // Clase 1 — PCA · PTL · PCH (PILOTOS 2025)
+  // Clase 1 — PCA · PTL · PCH (PILOTOS 2026)
   clase1: _tabla([[21,24,395],[25,25,505],[26,29,395],[30,30,580],[31,31,395],[32,32,462],[33,33,395],[34,34,462],[35,35,580],[36,36,462],[37,37,395],[38,38,462],[39,39,395],[40,40,682],[41,44,462],[45,45,682],[46,49,462],[50,50,682],[51,54,462],[55,55,682],[56,59,550],[60,64,750],[65,65,850]]),
   // Clase 2 — PPA Piloto Privado
   clase2_ppa: _tabla([[21,24,396],[25,26,500],[27,29,396],[30,31,630],[32,34,462],[35,36,630],[37,39,550],[40,41,730],[42,44,550],[45,46,730],[47,49,635],[50,51,730],[52,54,635],[55,56,730],[57,59,635],[60,65,850]]),
   // Clase 2 — TCP / Auxiliares de Vuelo (ASA)
   clase2_tcp: _tabla([[21,24,320],[25,27,370],[28,29,320],[30,32,450],[33,34,370],[35,37,450],[38,39,370],[40,42,450],[43,44,370],[45,47,450],[48,49,370],[50,52,450],[53,54,370],[55,57,450]])
 };
+// Clase 1 de 61 a 64 años con pruebas psicotécnicas vigentes (no se repiten): $650.000 en lugar de $750.000.
+const TARIFA_RV_C1_PSICO_VIGENTE = 650;
+function rvPsicoVigentePosible(){ return RV.licencia==='clase1' && !RV.semestral && Number(RV.edad)>=61 && Number(RV.edad)<=64; }
+function rvPsicoVigente(){ return rvPsicoVigentePosible() && !!ADIC.rv.psicoVig; }
 
 // Devuelve el valor en pesos, o null si se debe consultar en recepción.
 function getTarifaRV(lic, edad){
@@ -593,7 +597,7 @@ function getTarifaRV(lic, edad){
   let e = edad;
   if(e < 21) e = 21;                       // menor de 21 = igual que 21
   if(e > 65) return null;                  // mayor de 65 -> consultar
-  const v = tabla[e];
+  const v = (lic === 'clase1' && rvPsicoVigente()) ? TARIFA_RV_C1_PSICO_VIGENTE : tabla[e];
   return (v == null) ? null : v * 1000;    // TCP 58-64 (sin dato) -> consultar
 }
 
@@ -717,7 +721,8 @@ function getExamsRV(lic, e){
   for(var i=0;i<row.ex.length;i++) lista.push(row.ex[i]);
   if(ADIC.rv.tox) lista.push('toxicologia');
   if(ADIC.rv.psico) lista.push('psicologia');
-  if(edad>=60){ lista.push('psicologia'); alerts.push({type:'warning',text:'⚠️ Psicología obligatoria cada 2 años desde los 60.'}); }
+  if(edad>=60 && rvPsicoVigente()){ alerts.push({type:'info',text:'🧩 Indicaste que tus pruebas psicotécnicas están vigentes (menos de 2 años): no se repiten. Trae el soporte; recepción lo verificará.'}); }
+  else if(edad>=60){ lista.push('psicologia'); alerts.push({type:'warning',text:'⚠️ Psicología obligatoria cada 2 años desde los 60.'}); }
   if(edad>=65){ alerts.push({type:'warning',text:'⚠️ Desde los 65 años: se realizan todos los exámenes según la tabla (renovación anual o semestral).'}); }
   if(lic==='clase2_tcp') alerts.push({type:'info',text:'📋 TCP: vigencia fija de 36 meses (3 años).'});
   if(lic==='clase3_oea') alerts.push({type:'info',text:'📋 OEA / BAE: vigencia fija de 4 años (48 meses).'});
@@ -930,10 +935,10 @@ const TARIFAS_PV = {
 };
 
 /* ===== EXÁMENES ADICIONALES OPCIONALES (toxicología y psicotécnicas) ===== */
-const ADIC = { pv:{tox:false, psico:false}, rv:{tox:false, psico:false} };
+const ADIC = { pv:{tox:false, psico:false}, rv:{tox:false, psico:false, psicoVig:false} };
 function valorToxicologia(flujo){ return (flujo==='pv' && PV.instKey==='AEROCLUB') ? TARIFAS_PV.toxicologiaAeroclub : TARIFAS_PV.toxicologia; }
 /* psicotécnicas obligatorias: vencido >2 años, o renovación desde los 60 */
-function psicoObligatoria(flujo){ return flujo==='pv' ? !!PV.vencido : (!RV.semestral && Number(RV.edad)>=60); }
+function psicoObligatoria(flujo){ return flujo==='pv' ? !!PV.vencido : (!RV.semestral && Number(RV.edad)>=60 && !rvPsicoVigente()); }
 function extrasDe(flujo){
   const a = ADIC[flujo], notas = [], lista = []; let total = 0;
   if (a.tox){ const v = valorToxicologia(flujo); total += v; lista.push('toxicologia'); notas.push(fmt(v) + ' toxicología'); }
@@ -952,7 +957,8 @@ function renderAdicionales(flujo){
   box.innerHTML = `<div class="adic-box"><div class="adic-tit">Exámenes adicionales</div>
     <div class="adic-sub">Marca solo si necesitas alguno de estos servicios.</div>
     ${item('tox','🧬','Toxicología','Solo en caso de que tu escuela te solicite toxicología · +' + fmt(valorToxicologia(flujo)), ADIC[flujo].tox, false)}
-    ${item('psico','🧩','Pruebas psicotécnicas', oblig ? 'Obligatorias en tu caso · ya incluidas en la tarifa' : 'Márcala solo si están vencidas: tienen vigencia de 1 año, así que si las presentaste hace más de un año ya vencieron · +' + fmt(TARIFAS_PV.psicotecnicas), oblig || ADIC[flujo].psico, oblig)}
+    ${(flujo==='rv' && rvPsicoVigentePosible()) ? item('psicoVig','🧩','Ya tengo las pruebas psicotécnicas vigentes', 'Desde los 60 años son obligatorias cada 2 años y vienen incluidas en tu tarifa (' + fmt(750000) + '). Si las presentaste hace menos de 2 años, márcala: tu tarifa queda en ' + fmt(TARIFA_RV_C1_PSICO_VIGENTE*1000) + '. Trae el soporte.', ADIC.rv.psicoVig, false) :
+      item('psico','🧩','Pruebas psicotécnicas', oblig ? 'Obligatorias en tu caso · ya incluidas en la tarifa' : 'Márcala solo si están vencidas: tienen vigencia de 1 año, así que si las presentaste hace más de un año ya vencieron · +' + fmt(TARIFAS_PV.psicotecnicas), oblig || ADIC[flujo].psico, oblig)}
   </div>`;
 }
 function toggleAdicional(flujo, clave, valor){
@@ -1035,7 +1041,7 @@ function pvConfirmContact(){
   pvGoTo(6);
 }
 function startRenovacion(){
-  ADIC.rv={tox:false, psico:false};
+  ADIC.rv={tox:false, psico:false, psicoVig:false};
   RV={licencia:null,edad:null,empresa:'',nombres:'',apellidos:'',cc:'',celular:'',email:'',semestral:false};
   resetGafas('rv');
   ['rvNombres','rvApellidos','rvCC','rvCelular','rvCorreo','rvSiga'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});

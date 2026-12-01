@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certificación Médica Aeronáutica · ATS · AIM · SEI · Grancolombiana IPS</title>
+<meta name="theme-color" content="#10295c">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--marino:#10295c;--azul:#0b4fb3;--azul2:#093f8f;--fondo:#eef4fb;--borde:#dde7f3;--texto:#1d2b3f;--suave:#5b6b80;--ok:#0f7b4f;--err:#b42318;}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--fondo);color:var(--texto);font-family:'Outfit',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+  header{background:#fff;border-bottom:1px solid var(--borde);text-align:center;padding:26px 20px 22px}
+  header img{max-width:240px;width:66%;height:auto;display:block;margin:0 auto 14px}
+  header h1{margin:0;font-size:24px;color:var(--marino);letter-spacing:-.01em}
+  header p{margin:6px auto 0;color:var(--suave);max-width:460px;line-height:1.5}
+  .chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .chip{background:var(--fondo);border:1px solid var(--borde);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--marino)}
+  main{max-width:560px;margin:22px auto 40px;padding:0 16px}
+  .card{background:#fff;border:1px solid var(--borde);border-radius:18px;padding:22px;box-shadow:0 1px 2px rgba(16,41,92,.04),0 8px 24px rgba(16,41,92,.06);margin-bottom:16px}
+  .card h2{margin:0 0 14px;font-size:18px;color:var(--marino)}
+  .grupos{display:grid;gap:10px}
+  .grupo{display:flex;gap:12px;align-items:center;border:1.5px solid var(--borde);border-radius:14px;padding:12px 14px;cursor:pointer;background:#fff;text-align:left;font:inherit;color:inherit;width:100%}
+  .grupo b{display:inline-block;min-width:44px;font-size:17px;color:var(--azul)}
+  .grupo span{color:var(--suave);font-size:14px}
+  .grupo.sel{border-color:var(--azul);background:#f3f8ff;box-shadow:0 0 0 3px rgba(11,79,179,.12)}
+  label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+  label small{font-weight:400;color:var(--suave)}
+  input,select{width:100%;padding:12px 13px;border:1.5px solid var(--borde);border-radius:12px;font:inherit;font-size:16px;background:#fff;color:var(--texto)}
+  input:focus,select:focus{outline:none;border-color:var(--azul);box-shadow:0 0 0 3px rgba(11,79,179,.12)}
+  .fila{display:grid;grid-template-columns:130px 1fr;gap:10px}
+  .fila2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ayuda{font-size:12.5px;color:var(--suave);margin-top:5px}
+  .error-campo{font-size:12.5px;color:var(--err);margin-top:5px;display:none}
+  .invalido{border-color:var(--err)!important}
+  .precio{display:none;background:linear-gradient(135deg,var(--marino),var(--azul));color:#fff;border:none}
+  .precio .valor{font-size:32px;font-weight:700;margin:2px 0 10px}
+  .precio .valor span{font-size:14px;font-weight:400;opacity:.85}
+  .precio ul{margin:0;padding-left:18px;columns:2;column-gap:18px;font-size:13.5px;line-height:1.6}
+  .precio .nota{font-size:12.5px;opacity:.85;margin-top:12px}
+  .autoriza{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;margin-top:6px}
+  .autoriza input{width:20px;height:20px;margin-top:2px;flex:0 0 auto}
+  .autoriza a{color:var(--azul)}
+  button.enviar{width:100%;margin-top:18px;padding:15px;border:none;border-radius:14px;background:var(--azul);color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+  button.enviar:hover{background:var(--azul2)}
+  button.enviar:disabled{opacity:.6;cursor:wait}
+  .aviso{display:none;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:14px;line-height:1.45}
+  .aviso.err{display:block;background:#fef3f2;border:1px solid #fecdca;color:var(--err)}
+  .exito{display:none;text-align:center}
+  .exito .icono{width:64px;height:64px;border-radius:50%;background:#e7f6ee;color:var(--ok);font-size:34px;line-height:64px;margin:0 auto 10px}
+  .exito h2{color:var(--ok)}
+  .exito .resumen{text-align:left;background:var(--fondo);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.6;margin:14px 0}
+  .exito ul{text-align:left;font-size:14px;line-height:1.6;padding-left:18px}
+  footer{text-align:center;font-size:12.5px;color:var(--suave);padding:0 16px 30px;line-height:1.6}
+  footer a{color:var(--azul)}
+  @media(max-width:460px){.fila,.fila2{grid-template-columns:1fr}.precio ul{columns:1}}
+</style>
+</head>
+<body>
+<header>
+  <img src="/img/logo.jpg" alt="Grancolombiana IPS - Medicina de Aviación">
+  <h1>Certificación médica aeronáutica</h1>
+  <p>Registro para el personal de la Aeronáutica Civil: ATS, AIM y SEI.</p>
+  <div class="chips"><span class="chip">🕕 Lunes a viernes · 6:00 a 9:30 a.m.</span><span class="chip">🍽️ En ayunas de 12 horas</span><span class="chip">👓 Traiga sus lentes si los usa</span></div>
+</header>
+
+<main>
+  <form id="form" novalidate>
+    <section class="card">
+      <h2>1. Su grupo</h2>
+      <div class="grupos" id="grupos"></div>
+      <div class="error-campo" id="e-sigla">Seleccione su grupo.</div>
+    </section>
+
+    <section class="card">
+      <h2>2. ¿Quién paga el examen?</h2>
+      <div class="grupos" id="pagadores">
+        <button type="button" class="grupo pagador" data-pagador="aerocivil"><b>🏛️</b><span><strong style="color:var(--texto)">Aeronáutica Civil</strong><br>Me envía la Aerocivil por convenio. Yo no pago en la clínica.</span></button>
+        <button type="button" class="grupo pagador" data-pagador="particular"><b>💳</b><span><strong style="color:var(--texto)">Particular</strong><br>Pago yo mismo en recepción el día de la atención.</span></button>
+      </div>
+      <div class="error-campo" id="e-pagador">Indique quién paga el examen.</div>
+    </section>
+
+    <section class="card">
+      <h2>3. Sus datos</h2>
+      <div class="fila">
+        <div>
+          <label for="tipoDocumento">Tipo de documento</label>
+          <select id="tipoDocumento">
+            <option value="CC">Cédula de ciudadanía</option>
+            <option value="CE">Cédula de extranjería</option>
+            <option value="PA">Pasaporte</option>
+            <option value="PPT">PPT</option>
+            <option value="PE">PEP</option>
+            <option value="TI">Tarjeta de identidad</option>
+          </select>
+        </div>
+        <div>
+          <label for="documento">Número de documento</label>
+          <input id="documento" inputmode="numeric" autocomplete="off" placeholder="Sin puntos ni espacios">
+          <div class="error-campo" id="e-documento"></div>
+        </div>
+      </div>
+      <div class="fila2">
+        <div>
+          <label for="nombres">Nombres</label>
+          <input id="nombres" autocomplete="given-name" placeholder="JUAN CARLOS">
+          <div class="error-campo" id="e-nombres">Escriba sus nombres.</div>
+        </div>
+        <div>
+          <label for="apellidos">Apellidos</label>
+          <input id="apellidos" autocomplete="family-name" placeholder="GARCÍA LÓPEZ">
+          <div class="error-campo" id="e-apellidos">Escriba sus apellidos.</div>
+        </div>
+      </div>
+      <div class="fila2">
+        <div>
+          <label for="edad">Edad <small>(años cumplidos)</small></label>
+          <input id="edad" type="number" min="18" max="99" inputmode="numeric" placeholder="30">
+          <div class="error-campo" id="e-edad">Escriba una edad entre 18 y 99 años.</div>
+        </div>
+        <div>
+          <label for="celular">Celular</label>
+          <input id="celular" type="tel" inputmode="tel" autocomplete="tel" placeholder="3001234567">
+          <div class="error-campo" id="e-celular">Escriba un celular de 10 dígitos.</div>
+        </div>
+      </div>
+      <label for="email">Correo electrónico <small>(allí le enviamos los resultados)</small></label>
+      <input id="email" type="email" autocomplete="email" placeholder="correo@ejemplo.com">
+      <div class="error-campo" id="e-email">Escriba un correo válido.</div>
+    </section>
+
+    <section class="card precio" id="precio">
+      <div style="font-size:14px;opacity:.85">Valor de su certificación</div>
+      <div class="valor" id="valorTexto"></div>
+      <div style="font-size:14px;font-weight:600;margin-bottom:6px">Exámenes incluidos</div>
+      <ul id="listaExamenes"></ul>
+      <div class="nota" id="notaPago">El valor depende de su grupo y su edad.</div>
+    </section>
+
+    <section class="card">
+      <label class="autoriza" for="autoriza">
+        <input type="checkbox" id="autoriza">
+        <span>Autorizo a Servicios Grancolombiana IPS S.A.S. a tratar mis datos personales, incluidos los datos de salud, para mi atención y certificación, según el <a href="/privacidad" target="_blank" rel="noopener">aviso de privacidad</a> (Ley 1581 de 2012).</span>
+      </label>
+      <div class="error-campo" id="e-autoriza">Para registrarse debe aceptar el tratamiento de datos.</div>
+      <button type="submit" class="enviar" id="btn">Finalizar registro</button>
+      <div class="aviso" id="aviso"></div>
+    </section>
+  </form>
+
+  <section class="card exito" id="exito">
+    <div class="icono">✓</div>
+    <h2>¡Registro guardado!</h2>
+    <p>Ya quedó en nuestro sistema. Lo esperamos en la clínica.</p>
+    <div class="resumen" id="resumen"></div>
+    <ul>
+      <li>Venga de lunes a viernes entre 6:00 y 9:30 a.m., sin cita.</li>
+      <li>Venga en ayunas de 12 horas y traiga sus lentes si los usa.</li>
+      <li>Traiga su documento de identidad.</li>
+      <li>Calle 134 No. 7-83, Edificio Altos del Bosque, Torre 4, consultorio 421.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>Servicios Grancolombiana IPS S.A.S. · Calle 134 # 7-83, Bogotá · WhatsApp +57 301 227 1719<br>
+Sus datos se tratan conforme a la Ley 1581 de 2012 · <a href="/privacidad" target="_blank" rel="noopener">Aviso de privacidad</a></footer>
+
+<script src="/js/cta-tarifas.js"></script>
+<script>
+(function () {
+  var sigla = '';
+  var pagador = '';
+  var enviando = false;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Grupos
+  CTA.GRUPOS.forEach(function (g) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'grupo'; b.dataset.sigla = g.sigla;
+    b.innerHTML = '<b>' + g.sigla + '</b><span>' + g.nombre + '</span>';
+    b.addEventListener('click', function () {
+      sigla = g.sigla;
+      document.querySelectorAll('#grupos .grupo').forEach(function (x) { x.classList.toggle('sel', x === b); });
+      $('e-sigla').style.display = 'none';
+      actualizarPrecio();
+    });
+    $('grupos').appendChild(b);
+  });
+
+  document.querySelectorAll('.pagador').forEach(function (b) {
+    b.addEventListener('click', function () {
+      pagador = b.dataset.pagador;
+      document.querySelectorAll('.pagador').forEach(function (x) { x.classList.toggle('sel', x === b); });
+      $('e-pagador').style.display = 'none';
+      actualizarPrecio();
+    });
+  });
+
+  function edadValida() { var e = parseInt($('edad').value, 10); return e >= 18 && e <= 99 ? e : null; }
+
+  function actualizarPrecio() {
+    var e = edadValida();
+    var r = (sigla && e) ? CTA.calcular(sigla, e) : null;
+    if (!r) { $('precio').style.display = 'none'; return; }
+    $('valorTexto').innerHTML = CTA.formatearCOP(r.valor) + ' <span>(' + sigla + ', ' + e + ' años)</span>';
+    var ul = $('listaExamenes'); ul.innerHTML = '';
+    r.examenes.forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
+    $('notaPago').textContent = pagador === 'aerocivil'
+      ? 'Este valor lo cubre la Aeronáutica Civil por convenio. Usted no paga en recepción.'
+      : pagador === 'particular'
+        ? 'Este valor lo paga usted en recepción el día de la atención (efectivo, transferencia o datáfono).'
+        : 'El valor depende de su grupo y su edad.';
+    $('precio').style.display = 'block';
+  }
+  $('edad').addEventListener('input', actualizarPrecio);
+
+  // Mayúsculas en nombres
+  ['nombres', 'apellidos'].forEach(function (id) {
+    $(id).addEventListener('blur', function () { this.value = this.value.trim().replace(/\s+/g, ' ').toUpperCase(); });
+  });
+
+  function marcar(id, msg) {
+    var campo = $(id), err = $('e-' + id);
+    if (campo && campo.classList) campo.classList.toggle('invalido', !!msg);
+    if (err) { if (msg && msg !== true) err.textContent = msg; err.style.display = msg ? 'block' : 'none'; }
+    return !msg;
+  }
+
+  function limpiarDoc(v, tipo) {
+    v = String(v || '').trim().toUpperCase();
+    return (tipo === 'PA' || tipo === 'PE' || tipo === 'PPT') ? v.replace(/[^A-Z0-9]/g, '') : v.replace(/\D/g, '');
+  }
+
+  function validar() {
+    var ok = true, tipo = $('tipoDocumento').value, doc = limpiarDoc($('documento').value, tipo);
+    if (!sigla) { $('e-sigla').style.display = 'block'; ok = false; }
+    if (!pagador) { $('e-pagador').style.display = 'block'; ok = false; }
+    var msgDoc = '';
+    if (!doc) msgDoc = 'Escriba su número de documento.';
+    else if (tipo === 'CC' && (doc.length < 6 || doc.length > 10)) msgDoc = 'La cédula debe tener entre 6 y 10 dígitos.';
+    else if (tipo === 'CC' && /^3\d{9}$/.test(doc)) msgDoc = 'Parece un número de celular. Revise su cédula.';
+    else if (doc.length < 5 || doc.length > 15) msgDoc = 'Revise el número de documento.';
+    ok = marcar('documento', msgDoc) && ok;
+    ok = marcar('nombres', $('nombres').value.trim().length < 2) && ok;
+    ok = marcar('apellidos', $('apellidos').value.trim().length < 2) && ok;
+    ok = marcar('edad', !edadValida()) && ok;
+    ok = marcar('celular', !/^3\d{9}$/.test($('celular').value.replace(/\D/g, ''))) && ok;
+    ok = marcar('email', !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('email').value.trim())) && ok;
+    var aut = $('autoriza').checked; $('e-autoriza').style.display = aut ? 'none' : 'block'; ok = aut && ok;
+    return ok;
+  }
+
+  var MENSAJES = {
+    demasiados_intentos: 'Se hicieron demasiados intentos. Espere unos minutos e intente de nuevo.',
+    servidor_no_configurado: 'El registro no está disponible en este momento. Avise en recepción.',
+    sin_conexion_hoja: 'No pudimos conectar con nuestro sistema. Revise su internet e intente de nuevo.',
+    documento_invalido: 'El número de documento no es válido. Revíselo.',
+    tipo_documento_invalido: 'Revise el tipo de documento.',
+    datos_invalidos: 'Revise los datos del formulario.'
+  };
+
+  $('form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    if (enviando) return;
+    $('aviso').className = 'aviso';
+    if (!validar()) {
+      var primero = document.querySelector('.invalido') || (!sigla ? $('grupos') : $('pagadores'));
+      primero.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    enviando = true;
+    var btn = $('btn'); btn.disabled = true; btn.textContent = 'Guardando su registro…';
+    var tipo = $('tipoDocumento').value;
+    var datos = {
+      sigla: sigla, pagador: pagador, tipoDocumento: tipo,
+      documento: limpiarDoc($('documento').value, tipo),
+      nombres: $('nombres').value.trim().toUpperCase(),
+      apellidos: $('apellidos').value.trim().toUpperCase(),
+      edad: String(edadValida()),
+      celular: $('celular').value.replace(/\D/g, ''),
+      email: $('email').value.trim().toLowerCase(),
+      autorizaDatos: true
+    };
+    fetch('/api/cta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'sin_conexion_hoja' }; }); })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.error || 'sin_conexion_hoja');
+        $('form').style.display = 'none';
+        $('resumen').innerHTML = '<b>' + datos.nombres + ' ' + datos.apellidos + '</b><br>' +
+          datos.tipoDocumento + ' ' + datos.documento + ' · Grupo ' + datos.sigla + '<br>' +
+          'Valor: <b>' + CTA.formatearCOP(res.valor) + '</b>' +
+          (pagador === 'aerocivil' ? ' · lo cubre la Aeronáutica Civil' : ' · se paga en recepción');
+        $('exito').style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      })
+      .catch(function (err) {
+        var a = $('aviso');
+        a.className = 'aviso err';
+        a.textContent = (MENSAJES[err.message] || MENSAJES.sin_conexion_hoja) + ' Si el problema sigue, escríbanos por WhatsApp al +57 301 227 1719.';
+      })
+      .then(function () { enviando = false; btn.disabled = false; btn.textContent = 'Finalizar registro'; });
+  });
+})();
+</script>
+</body>
+</html>

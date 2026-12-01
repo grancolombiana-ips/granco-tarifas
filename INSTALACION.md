@@ -51,9 +51,20 @@ Cambios en la app:
 
 Después borre esa fila de prueba a mano.
 
-## Paso 4. App CTA (ATS / AIM / SEI)
+## Paso 4. App CTA (ATS / AIM / SEI) — nueva página /cta
 
-La app CTA envía a la dirección del proyecto principal con `?app=cta`. Cambie esa dirección por la **URL del registro público** (paso 1.6). Funciona igual: se agrega en Registros y en CTA, llega el correo de aviso y los formatos se generan solos (paso 5.4).
+La página de tiiny.site se reemplaza por **https://granco-tarifas-production.up.railway.app/cta**, dentro de la misma app y con su propio controlador (`/api/cta`).
+
+1. En el proyecto **Granco · Registro público**, reemplace `Código.gs` por `apps-script/registro-publico/RegistroPublico.gs` y publique una **nueva versión** (Implementar ▸ Gestionar implementaciones ▸ ✏️ ▸ Nueva versión). La URL no cambia.
+2. Suba los cambios de la app a Railway (no requiere variables nuevas: usa REGISTRO_URL y REGISTRO_TOKEN).
+3. Comparta el enlace /cta con la Aeronáutica en lugar del de tiiny.site.
+
+Qué hace:
+- El paciente elige grupo (ATS, AIM, SEI) y **quién paga**:
+  - **Aeronáutica Civil (convenio):** queda igual que antes: Registros con empresa AERONAUTICA CIVIL, hoja CTA para la cuenta de cobro, correo de aviso, asistencia marcada y formatos automáticos.
+  - **Particular:** entra al registro normal (empresa Particular, tipo «CTA ATS · Particular»). No va a la hoja CTA. Recepción confirma la llegada y cobra en caja como a cualquier particular.
+- El valor y los exámenes se calculan en el servidor con `public/js/cta-tarifas.js` (copia exacta de la tabla de tiiny.site). Para cambiar un precio se edita solo ese archivo.
+- Pide tipo de documento y la autorización de datos (Ley 1581), y le dice al paciente si el registro se guardó o no.
 
 ## Paso 5. Proyecto principal (15 min)
 

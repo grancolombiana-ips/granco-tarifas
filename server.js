@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const crypto = require('crypto');
+const CTA = require('./public/js/cta-tarifas.js');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -119,6 +120,81 @@ app.post('/api/encuesta', limitar(6, 10 * 60 * 1000), (req, res) => {
   }, res);
 });
 
+// ---------------------------------------------------------------------
+// Registro CTA (Aerocivil: ATS / AIM / SEI). Controlador aparte.
+// El valor y los exámenes se calculan aquí con la tabla de cta-tarifas.js;
+// no se confía en lo que mande el navegador.
+// ---------------------------------------------------------------------
+const TIPOS_DOC_CTA = ['CC', 'CE', 'PA', 'TI', 'PPT', 'PE'];
+
+function fechaEspanol(d) {
+  const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto',
+    'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const p = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Bogota', year: 'numeric', month: 'numeric', day: 'numeric',
+    hour: 'numeric', minute: '2-digit', hour12: true
+  }).formatToParts(d).reduce((o, x) => { o[x.type] = x.value; return o; }, {});
+  return `${p.day} de ${meses[Number(p.month) - 1]} de ${p.year} - ${p.hour}:${p.minute} ${p.dayPeriod}`;
+}
+
+app.post('/api/cta', limitar(6, 10 * 60 * 1000), async (req, res) => {
+  if (!REGISTRO_URL || !REGISTRO_TOKEN) {
+    return res.status(503).json({ ok: false, error: 'servidor_no_configurado' });
+  }
+  const b = req.body || {};
+  const txt = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+  const sigla = txt(b.sigla, 5).toUpperCase();
+  const tipoDocumento = txt(b.tipoDocumento, 4).toUpperCase() || 'CC';
+  const edad = parseInt(b.edad, 10);
+  const datos = {
+    token: REGISTRO_TOKEN,
+    app: 'cta',
+    origen: 'cta-web',
+    pagador: txt(b.pagador, 12).toLowerCase(),
+    sigla,
+    tipoDocumento,
+    documento: txt(b.documento, 20).toUpperCase().replace(/[^A-Z0-9]/g, ''),
+    nombres: txt(b.nombres, 80).toUpperCase(),
+    apellidos: txt(b.apellidos, 80).toUpperCase(),
+    edad: String(edad),
+    celular: txt(b.celular, 20).replace(/\D/g, ''),
+    email: txt(b.email, 120).toLowerCase(),
+    autorizaDatos: b.autorizaDatos === true,
+    versionAviso: 'AP-2026-11'
+  };
+
+  const calc = CTA.calcular(sigla, edad);
+  if (!calc || ['aerocivil', 'particular'].indexOf(datos.pagador) === -1 || !(edad >= 18 && edad <= 99) || TIPOS_DOC_CTA.indexOf(tipoDocumento) === -1 ||
+      !datos.documento || datos.nombres.length < 2 || datos.apellidos.length < 2 ||
+      !/^3\d{9}$/.test(datos.celular) || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(datos.email)) {
+    return res.status(422).json({ ok: false, error: 'datos_invalidos' });
+  }
+  if (!datos.autorizaDatos) return res.status(422).json({ ok: false, error: 'datos_invalidos' });
+
+  datos.valor = CTA.formatearCOP(calc.valor);
+  datos.valorNumero = calc.valor;
+  datos.examenes = calc.examenes.join('|');
+  datos.fechaHoy = fechaEspanol(new Date());
+
+  try {
+    const r = await fetch(REGISTRO_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+      redirect: 'follow',
+      signal: AbortSignal.timeout(25000)
+    });
+    const texto = await r.text();
+    let respuesta;
+    try { respuesta = JSON.parse(texto); } catch (e) { respuesta = { ok: false, error: 'respuesta_invalida' }; }
+    if (!respuesta.ok) return res.status(422).json({ ok: false, error: respuesta.error || 'sin_conexion_hoja' });
+    return res.json({ ok: true, valor: calc.valor, examenes: calc.examenes });
+  } catch (err) {
+    console.error('Error enviando registro CTA:', err.message);
+    return res.status(502).json({ ok: false, error: 'sin_conexion_hoja' });
+  }
+});
+
 app.post('/api/acceso', limitar(10, 15 * 60 * 1000), (req, res) => {
   const clave = String((req.body && req.body.clave) || '');
   if (!CLAVE_EMPLEADOS) return res.status(503).json({ ok: false });
@@ -131,6 +207,10 @@ app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html' }))
 
 app.get('/empleados', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'empleados.html'));
+});
+
+app.get('/cta', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'cta.html'));
 });
 
 app.get('/privacidad', (req, res) => {

@@ -122,6 +122,32 @@ function registrarCTA_(p) {
     var ahora = new Date();
     var fecha = Utilities.formatDate(ahora, TZ, 'yyyy-MM-dd HH:mm:ss');
     var doc = limpiarDoc_(p.documento, p.tipoDocumento);
+    if (esDuplicadoReciente_(sh, cols, doc)) return { ok: true, exito: true, duplicado: true };
+    var autoriza = (p.autorizaDatos === true || p.autorizaDatos === 'true');
+    var particular = (String(p.pagador || '').toLowerCase() === 'particular');
+
+    if (particular) {
+      // CTA que paga en la clínica: va al registro normal, como cualquier paciente.
+      // No entra a la hoja CTA (cuenta de cobro de la Aeronáutica) ni se marca asistido:
+      // recepción confirma la llegada, cobra en caja y ahí se generan los formatos.
+      escribirFila_(sh, cols, {
+        FechaHora: fecha,
+        ID: String(ahora.getTime()) + '-' + Math.floor(Math.random() * 9000 + 1000),
+        Tipo: 'CTA ' + (p.sigla || '') + ' · Particular', Empresa: 'Particular',
+        Nombres: p.nombres, Apellidos: p.apellidos, CC: doc, Licencia: p.sigla,
+        Edad: p.edad, Examenes: p.examenes, ExamenesHechos: '', Estado: 'Pendiente',
+        // Número, igual que la app de tarifas, para que el Tablero lo cobre en caja.
+        Tarifa: Number(p.valorNumero) || Number(String(p.valor || '').replace(/\D/g, '')) || '',
+        EnviarCertificado: 'No', Correo: p.email, Celular: p.celular,
+        UsaLentes: 'No', UsaProtectoresAuditivos: 'No',
+        TipoDocumento: p.tipoDocumento || 'CC',
+        AutorizaDatos: autoriza ? 'Si' : '',
+        FechaAutorizacion: autoriza ? fecha : '',
+        VersionAviso: autoriza ? (p.versionAviso || VERSION_AVISO_VIGENTE) : '',
+        Origen: 'cta-particular'
+      });
+      return { ok: true, exito: true, pagador: 'particular' };
+    }
 
     escribirFila_(sh, cols, {
       FechaHora: fecha,
@@ -133,7 +159,10 @@ function registrarCTA_(p) {
       UsaLentes: 'No', UsaProtectoresAuditivos: 'No',
       Asistio: 'Si',                       // igual que la versión anterior
       TipoDocumento: p.tipoDocumento || 'CC',
-      Origen: 'cta',
+      AutorizaDatos: autoriza ? 'Si' : '',
+      FechaAutorizacion: autoriza ? fecha : '',
+      VersionAviso: autoriza ? (p.versionAviso || VERSION_AVISO_VIGENTE) : '',
+      Origen: p.origen === 'cta-web' ? 'cta-web' : 'cta',
       FormatosPendientes: 'Si'             // el proyecto principal los genera (procesarFormatosPendientes)
     });
 
@@ -150,7 +179,7 @@ function registrarCTA_(p) {
   try {
     MailApp.sendEmail({
       to: 'serviciosgranco@gmail.com',
-      subject: 'Nuevo Registro CTA - ' + (p.sigla || '') + ' - ' + (p.nombres || '') + ' ' + (p.apellidos || ''),
+      subject: 'Nuevo Registro CTA (Aeronáutica Civil) - ' + (p.sigla || '') + ' - ' + (p.nombres || '') + ' ' + (p.apellidos || ''),
       htmlBody: '<h2>Nuevo Paciente - Certificacion Aeronautica</h2>' +
         '<p><b>Grupo:</b> ' + esc_(p.sigla) + '</p>' +
         '<p><b>Documento:</b> ' + esc_(p.documento) + '</p>' +

@@ -1,48 +1,24 @@
 /***********************************************************************
- *  CAJA DEL DÍA — acceso para cuentas autorizadas
- *  Proyecto aparte, solo de consulta. No toca el sistema interno.
+ *  CAJA DEL DÍA — proyecto aparte, SOLO CONSULTA
+ *  No toca el sistema interno (que sigue en "Solo yo").
  *
- *  - Se ejecuta con la cuenta de quien abre la página (USER_ACCESSING),
- *    así Google sabe quién es y solo deja pasar a las cuentas de la lista.
+ *  - Se ejecuta con la cuenta de la IPS (USER_DEPLOYING) y la abre
+ *    cualquier persona que inicie sesión con una cuenta de Google
+ *    (Implementación: "Cualquier usuario con cuenta de Google").
  *  - Solo lee la hoja "Caja" (permiso de solo lectura). No crea, edita
  *    ni borra cobros; los cobros se siguen registrando en el Tablero.
- *  - Para dar acceso a otra cuenta: agréguela a PERMITIDOS y compártale
- *    la hoja "Registro Empresas Grancolombiana" (como lector basta).
  ***********************************************************************/
 
 var SPREADSHEET_ID = '1fhPJS-WythchMBsvQiTfQ7bYQfc7T92c24UwnswgGkg';
 var TZ = 'America/Bogota';
-var PERMITIDOS = [
-  'ipsserviciosgrancolombiana@gmail.com',
-  'abogadoctor@gmail.com'
-];
-
-function correoActual_(){
-  return String(Session.getActiveUser().getEmail() || '').toLowerCase().trim();
-}
-
-function autorizado_(){
-  var c = correoActual_();
-  return c !== '' && PERMITIDOS.indexOf(c) > -1;
-}
 
 function doGet(){
-  if (!autorizado_()){
-    var c = correoActual_() || 'cuenta no identificada';
-    return HtmlService.createHtmlOutput(
-      '<div style="font-family:Arial,sans-serif;max-width:480px;margin:60px auto;text-align:center">' +
-      '<h2 style="color:#0b3b5c">Acceso no autorizado</h2>' +
-      '<p>La cuenta <b>' + c.replace(/[<>&]/g,'') + '</b> no tiene permiso para ver la caja del día.</p>' +
-      '<p style="color:#666">Si tiene varias cuentas abiertas en el navegador, abra este enlace en una ventana donde solo esté abierta la cuenta autorizada.</p></div>'
-    ).setTitle('Caja del día');
-  }
   return HtmlService.createHtmlOutputFromFile('CajaVista')
     .setTitle('Caja del día — Grancolombiana IPS')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
 function getResumenCaja(fecha){
-  if (!autorizado_()) throw new Error('Cuenta no autorizada.');
   var sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName('Caja');
   var f = (fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha))
     ? fecha : Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');

@@ -1,25 +1,10 @@
-# Caja del día para gerencia (abogadoctor + cuenta de la IPS)
+# Caja del día — proyecto aparte, solo consulta
 
-Proyecto aparte, solo de consulta. El sistema interno sigue cerrado como estaba.
+Proyecto de Apps Script **«Granco · Caja del día»**, de la cuenta ipsserviciosgrancolombiana@gmail.com.
 
-## Instalación (10 min, con la cuenta ipsserviciosgrancolombiana@gmail.com)
+- **Ejecutar como:** la cuenta de la IPS (USER_DEPLOYING).
+- **Quién tiene acceso:** cualquier usuario con cuenta de Google (decisión de la IPS, dic. 2026).
+- Solo lee la hoja Caja (permiso de solo lectura). No registra, edita ni borra cobros; eso se sigue haciendo en el Tablero.
+- El sistema interno («Grancolombiana IPS - Registros») sigue en «Solo yo».
 
-1. Entre a https://script.google.com y cree un **proyecto nuevo**. Nómbrelo «Granco · Caja gerencia».
-2. Configuración del proyecto (engranaje) → marque **Mostrar el archivo de manifiesto "appsscript.json"**.
-3. Reemplace el contenido de `appsscript.json` por el de este paquete.
-4. Reemplace `Código.gs` por el contenido de `Caja.gs`.
-5. Cree un archivo HTML llamado exactamente **CajaVista** y pegue `CajaVista.html`.
-6. Implementar → Nueva implementación → Aplicación web.
-   - Ejecutar como: **Usuario que accede a la aplicación web**
-   - Quién tiene acceso: **Cualquier usuario con cuenta de Google**
-   - Implementar y copie la URL (termina en /exec).
-7. Abra la URL con cada cuenta (servicios y abogadoctor) y acepte los permisos la primera vez.
-
-## Quién entra
-- Solo las cuentas de la lista PERMITIDOS: ipsserviciosgrancolombiana@gmail.com y abogadoctor@gmail.com.
-- Cualquier otra cuenta ve «Acceso no autorizado», aunque tenga el enlace.
-- La página solo lee la hoja Caja; no puede registrar ni borrar cobros.
-
-## Si dice «no se puede abrir» o «no autorizado» con la cuenta correcta
-Pasa cuando hay varias cuentas de Google abiertas en el mismo navegador: Google usa la primera.
-Abra el enlace en una ventana de incógnito o en un perfil de Chrome con una sola cuenta.
+Ojo: cualquier persona con cuenta de Google que tenga el enlace ve nombres, cédulas y valores cobrados. No publique el enlace; compártalo solo con el personal.

@@ -21,10 +21,10 @@
   function estado() {
     var t = ahoraBogota();
     var habil = t.dia >= 1 && t.dia <= 5;
-    // Vacaciones (js/vacaciones.js): hoy, o desde el cierre del día anterior.
+    // Vacaciones (js/vacaciones.js): incluye desde el cierre del último día.
     var vac = window.VACACIONES;
-    if (vac && (vac.cerrado(0) || (vac.cerrado(1) && t.min >= CIERRA))) {
-      return { clase: '', texto: 'En vacaciones · regresamos el ' + vac.textoRegreso };
+    if (vac && vac.cerrado()) {
+      return { clase: '', texto: 'Cerrado por vacaciones · regresamos el ' + vac.textoRegreso };
     }
     if (habil && t.min >= ABRE && t.min < CIERRA) {
       var faltan = CIERRA - t.min;

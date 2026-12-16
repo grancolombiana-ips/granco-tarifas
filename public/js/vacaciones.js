@@ -4,9 +4,9 @@
  * Para otras vacaciones basta con cambiar las fechas y los textos.
  * ==================================================================== */
 (function () {
-  var SALIDA = '2026-12-17';   // primer día sin atención
+  var SALIDA = '2026-12-18';   // primer día sin atención
   var REGRESO = '2027-01-12';  // primer día de atención otra vez
-  var TXT_SALIDA = '17 de diciembre';
+  var TXT_ULTIMO_DIA = '17 de diciembre';
   var TXT_REGRESO = '12 de enero';
 
   // Fecha de Bogotá como AAAA-MM-DD, desplazada los días que se pidan.
@@ -47,7 +47,7 @@
     caja.setAttribute('aria-label', 'Aviso de vacaciones');
     caja.innerHTML = '<span class="vac-ico" aria-hidden="true">🏖️</span><div>' +
       '<b>Nos vamos de vacaciones</b>' +
-      '<p>Salimos el <strong>' + TXT_SALIDA + '</strong> y regresamos el <strong>' + TXT_REGRESO + '</strong>.</p></div>';
+      '<p>Atendemos hasta el <strong>' + TXT_ULTIMO_DIA + '</strong> y regresamos el <strong>' + TXT_REGRESO + '</strong>.</p></div>';
     var cabecera = document.querySelector('header');
     if (cabecera) cabecera.insertAdjacentElement('afterend', caja);
     else document.body.insertBefore(caja, document.body.firstChild);

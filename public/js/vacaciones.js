@@ -9,6 +9,7 @@
   var CIERRE = 9 * 60 + 30;    // el último día se cierra a las 9:30 a.m.
   var TXT_ULTIMO_DIA = '17 de diciembre';
   var TXT_REGRESO = '12 de enero';
+  var TXT_DESPEDIDA = '¡Gracias por confiar en nosotros! Esperamos verte cuando regresemos, para seguir volando juntos. ✈️';
 
   // Fecha de Bogotá como AAAA-MM-DD, desplazada los días que se pidan.
   function fechaBogota(dias) {
@@ -70,6 +71,7 @@
       '#letreroVacaciones .vac-ico{font-size:36px;line-height:1;flex:none}' +
       '#letreroVacaciones b{display:block;font-size:20px;line-height:1.2;font-weight:700}' +
       '#letreroVacaciones p{margin:4px 0 0;font-size:16px;line-height:1.4;color:inherit}' +
+      '#letreroVacaciones .vac-adios{margin-top:10px;padding-top:10px;border-top:1px solid rgba(11,42,102,.25);font-weight:500}' +
       '#letreroVacaciones strong{font-weight:700;white-space:nowrap}';
     document.head.appendChild(estilo);
 
@@ -77,7 +79,7 @@
     caja.id = 'letreroVacaciones';
     caja.setAttribute('aria-label', 'Aviso de vacaciones');
     caja.innerHTML = '<span class="vac-ico" aria-hidden="true">🏖️</span><div>' +
-      '<b></b><p></p></div>';
+      '<b></b><p></p><p class="vac-adios">' + TXT_DESPEDIDA + '</p></div>';
     var cabecera = document.querySelector('header');
     if (cabecera) cabecera.insertAdjacentElement('afterend', caja);
     else document.body.insertBefore(caja, document.body.firstChild);

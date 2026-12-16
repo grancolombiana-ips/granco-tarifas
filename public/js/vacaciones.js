@@ -6,6 +6,7 @@
 (function () {
   var SALIDA = '2026-12-18';   // primer día sin atención
   var REGRESO = '2027-01-12';  // primer día de atención otra vez
+  var CIERRE = 9 * 60 + 30;    // el último día se cierra a las 9:30 a.m.
   var TXT_ULTIMO_DIA = '17 de diciembre';
   var TXT_REGRESO = '12 de enero';
 
@@ -19,14 +20,44 @@
     return p.year + '-' + p.month + '-' + p.day;
   }
 
+  function minutosBogota() {
+    var p = {};
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Bogota', hour: 'numeric', minute: 'numeric', hour12: false
+    }).formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    return (Number(p.hour) % 24) * 60 + Number(p.minute);
+  }
+
+  function enVacaciones(dias) {
+    var f = fechaBogota(dias);
+    return f >= SALIDA && f < REGRESO;
+  }
+
+  // Cerrado: durante las vacaciones, o desde el cierre del último día.
+  function cerrado() {
+    return enVacaciones(0) || (enVacaciones(1) && minutosBogota() >= CIERRE);
+  }
+
   // La usa aviso.js para no decir "Abierto ahora" durante las vacaciones.
   window.VACACIONES = {
     textoRegreso: TXT_REGRESO,
-    cerrado: function (dias) {
-      var f = fechaBogota(dias);
-      return f >= SALIDA && f < REGRESO;
-    }
+    cerrado: cerrado
   };
+
+  // Cambia los textos a la hora de cierre y quita el letrero al regreso.
+  function actualizar() {
+    var caja = document.getElementById('letreroVacaciones');
+    var sub = document.querySelector('.av-sub'); // "No necesitas agendar: solo ven a la clínica."
+    var c = cerrado();
+    if (sub) sub.style.display = c ? 'none' : '';
+    if (!caja) return;
+    if (fechaBogota() >= REGRESO) { caja.remove(); return; }
+    var regreso = '<strong>' + TXT_REGRESO + '</strong>.';
+    caja.querySelector('b').textContent = c ? 'Cerrado por vacaciones' : 'Nos vamos de vacaciones';
+    caja.querySelector('p').innerHTML = c
+      ? 'Regresamos el ' + regreso
+      : 'Atendemos hasta el <strong>' + TXT_ULTIMO_DIA + '</strong> y regresamos el ' + regreso;
+  }
 
   function pintar() {
     if (fechaBogota() >= REGRESO || document.getElementById('letreroVacaciones')) return;
@@ -46,11 +77,12 @@
     caja.id = 'letreroVacaciones';
     caja.setAttribute('aria-label', 'Aviso de vacaciones');
     caja.innerHTML = '<span class="vac-ico" aria-hidden="true">🏖️</span><div>' +
-      '<b>Nos vamos de vacaciones</b>' +
-      '<p>Atendemos hasta el <strong>' + TXT_ULTIMO_DIA + '</strong> y regresamos el <strong>' + TXT_REGRESO + '</strong>.</p></div>';
+      '<b></b><p></p></div>';
     var cabecera = document.querySelector('header');
     if (cabecera) cabecera.insertAdjacentElement('afterend', caja);
     else document.body.insertBefore(caja, document.body.firstChild);
+    actualizar();
+    setInterval(actualizar, 30000);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pintar);
